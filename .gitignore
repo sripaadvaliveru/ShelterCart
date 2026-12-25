@@ -1,0 +1,16 @@
+.venv/
+.design-tools/
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+*.sqlite3*
+.env
+.env.*
+!.env.example
+/*.png
+/*.zip
+/design-system/index.html
+/design-system/preview.js
+/design-system/banner.css
+/design-system/README.md
