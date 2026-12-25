@@ -1,0 +1,12 @@
+@import "tailwindcss";
+@import "../../design-system/system.css";
+
+.camp {
+  background: #e6efda url("../../design-system/assets/camp.png") right center / cover;
+  border-radius: var(--radius);
+  padding: clamp(24px, 5vw, 64px) 4%;
+}
+.camp h1 { width: fit-content }
+@media(max-width: 760px) {
+  .camp { background-size: 100% auto; background-position: bottom; background-repeat: no-repeat; padding-bottom: 30% }
+}
