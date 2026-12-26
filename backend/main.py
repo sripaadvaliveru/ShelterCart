@@ -33,6 +33,10 @@ class Supply(BaseModel):
     quantity: int
 
 
+class InventoryItem(Supply):
+    emergencies: list[str]
+
+
 class Outcome(BaseModel):
     found: bool
     pairIds: tuple[str, str] | None
@@ -108,6 +112,14 @@ def create_app(path: Path):
         if result.matchId:
             pending[result.matchId] = (request, result.products)
         return result
+
+    @api.get("/inventory")
+    def inventory() -> list[InventoryItem]:
+        return database.inventory(path)
+
+    @api.get("/redemptions")
+    def redemptions() -> list[Receipt]:
+        return database.receipts(path)
 
     @api.post("/trace")
     def trace(request: Search) -> Trace:

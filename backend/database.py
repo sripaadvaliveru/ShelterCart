@@ -33,7 +33,8 @@ def initialise(path: Path):
             emergency TEXT NOT NULL, product_id TEXT REFERENCES products(id),
             PRIMARY KEY (emergency, product_id)
         ) STRICT""")
-        if db.execute("PRAGMA user_version").fetchone()[0] == 0:
+        version = db.execute("PRAGMA user_version").fetchone()[0]
+        if version == 0:
             db.executemany("INSERT INTO products VALUES (?,?,?,?,?)", PRODUCTS)
             db.execute("INSERT INTO eligibility SELECT 'Flood', id FROM products")
         db.execute("""CREATE TABLE IF NOT EXISTS redemptions (
@@ -49,7 +50,33 @@ def initialise(path: Path):
             agreement INTEGER NOT NULL CHECK(agreement IN (0,1)), environment TEXT NOT NULL,
             UNIQUE(seed,size,scenario,target,method,run_number,environment)
         ) STRICT""")
-        db.execute("PRAGMA user_version = 2")
+        if version < 3:
+            for emergency, codes in {
+                "Cyclone": [101, 102, 103, 105],
+                "Earthquake": [101, 103, 104, 105, 106],
+                "Heatwave": [101, 104, 105],
+                "Cold wave": [101, 103, 105, 106],
+            }.items():
+                db.executemany(
+                    "INSERT OR IGNORE INTO eligibility SELECT ?, id FROM products WHERE id=?",
+                    [(emergency, f"P{code}") for code in codes],
+                )
+            db.execute("PRAGMA user_version = 3")
+
+
+def inventory(path):
+    with closing(connect(path)) as db:
+        products = {row["id"]: dict(row, emergencies=[]) for row in
+                    db.execute("SELECT * FROM products ORDER BY price, id")}
+        for emergency, key in db.execute("SELECT emergency, product_id FROM eligibility"):
+            products[key]["emergencies"].append(emergency)
+        return list(products.values())
+
+
+def receipts(path):
+    with closing(connect(path)) as db:
+        return [json.loads(row[0]) for row in
+                db.execute("SELECT receipt FROM redemptions ORDER BY rowid DESC")]
 
 
 def supplies(path: Path, emergency: str, categories: list[str]):

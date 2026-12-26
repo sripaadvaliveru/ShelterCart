@@ -10,7 +10,10 @@ def test_catalogue(tmp_path):
     with TestClient(create_app(tmp_path / "test.sqlite3")) as client:
         assert client.get("/health").json() == {"status": "ok"}
         assert client.get("/supplies?emergency=Unknown").status_code == 422
-        assert client.get("/supplies?emergency=Cyclone").json() == []
+        assert [p["id"] for p in client.get("/supplies?emergency=Cyclone").json()] == [
+            "P101", "P102", "P103", "P105"]
+        assert client.get("/supplies?emergency=Cyclone&categories=Hygiene").json() == []
+        assert len(client.get("/inventory").json()) == 6
         rows = client.get("/supplies?emergency=Flood").json()
         assert [p["price"] for p in rows] == [100, 300, 500, 700, 800, 900]
         assert sum(p["quantity"] for p in rows) == 106

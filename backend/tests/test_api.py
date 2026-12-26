@@ -98,6 +98,8 @@ def test_replay_and_restart(path):
         assert receipt["total"] == 1500 and receipt["remaining"] == 0
         assert [p["quantity"] for p in receipt["updatedStock"]] == [11, 15]
         assert client.post("/redeem", json=request).json() == receipt
+        assert client.get("/redemptions").json() == [receipt]
+        assert client.get("/inventory").json()[3]["quantity"] == 11
     with TestClient(create_app(path)) as client:
         assert client.post("/redeem", json=request).json() == receipt
         assert client.post("/redeem", json={"matchId": pending}).status_code == 404
