@@ -29,9 +29,37 @@ frontend automatically. Restart the launcher after changing Python files.
   Subsequent starts preserve quantities. For a fresh demo, stop the servers
   and rename the database to a unique backup filename before restarting.
   Only Flood has seed data. Other supported emergency types return empty lists.
-- backend/algorithms is reserved for the shared pair searches. benchmarks
-  is reserved for offline Numba runs. Matching, trace, redemption and
-  benchmark endpoints are future work.
+- backend/algorithms contains the independent Numba searches. Matching,
+  trace, redemption and benchmark endpoints are future work.
+
+## Pair search
+
+Pass eligibility for the selected emergency and categories to each Supply.
+Preparation rejects duplicate IDs, removes unavailable items and sorts by
+price then case-sensitive ID. Reuse the prepared catalogue for both searches.
+
+```python
+from backend.algorithms import Supply, prepare, brute_force, two_pointer
+
+prices = [100, 300, 500, 700, 800, 900]
+data = prepare(Supply(f"P{i}", price) for i, price in enumerate(prices, 101))
+print(brute_force(data, 1500))             # P104, P105 after 14 comparisons
+print(two_pointer(data, 1500, trace=True)) # same pair after 5 comparisons
+```
+
+Prices and targets are positive whole rupees within signed 64-bit range.
+Steps use zero-based indices into data.ids and data.prices. A left advance
+discards the current left item and a right retreat discards the right item.
+Trace capture is opt-in for at most 100 eligible products.
+
+Sorting takes O(n log n). After sorting, brute force takes O(n²) worst case
+and two pointers O(n). Both use constant auxiliary space without traces.
+For future timings, warm and time only naive_loop and pointer_loop in
+backend.algorithms.search on identical prepared prices without trace positions.
+
+Run the slow 500,000-item miss separately with
+` .venv\Scripts\python.exe -m pytest backend/tests/large_miss.py -q `.
+This verifies counts only. The full benchmark protocol is a separate milestone.
 
 ## Verification
 
