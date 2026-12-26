@@ -19,10 +19,12 @@ Both return P104 and P105. The baseline evaluates 14 pairs and main evaluates
 | Independent core tests and deterministic ties | backend/tests/test_algorithms.py checks both searches against an exhaustive small-input reference on main |
 | API and duplicate prices | backend/tests/test_api.py checks ordered results, replay, rollback and concurrent confirmations |
 | Largest input | backend/tests/large_miss.py verifies counts for 500,000 products |
-| Five trials per method, scenario and size | Publish the verified 100 runs, timing, allocation coverage and comparison counts |
-| Performance graphs | Export comparisons and elapsed time for both scenarios after validation |
+| Five trials per method, scenario and size | [100 verified runs](benchmarks/results/raw.csv) and [20 means](benchmarks/results/means.csv). NRT allocations were counted. Total peak memory is unavailable. |
+| Performance graphs | [Pair comparisons](benchmarks/results/comparisons.svg) and [elapsed time](benchmarks/results/ms.svg) |
 | Volunteer workflow | Inventory is live. Matching, confirmation, receipts and visualisation still need UI integration |
 | Release | Complete the deployment guide and rehearse a match, miss and benchmark demo |
+
+See the [benchmark protocol](benchmarks/README.md) for reproduction and SQLite import.
 
 ## Development setup
 
@@ -115,7 +117,8 @@ backend.algorithms.search on identical prepared prices without trace positions.
 
 Run the slow 500,000-item miss separately with
 ` .venv\Scripts\python.exe -m pytest backend/tests/large_miss.py -q `.
-This verifies counts only. The full benchmark protocol is a separate milestone.
+This verifies counts only. See the [measured results](benchmarks/results/means.csv)
+or run the report command in the [benchmark guide](benchmarks/README.md) to generate the HTML report.
 
 ## Verification
 

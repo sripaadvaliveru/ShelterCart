@@ -14,3 +14,5 @@ __pycache__/
 /design-system/preview.js
 /design-system/banner.css
 /design-system/README.md
+/benchmarks/results/*.png
+/benchmarks/results/report.html

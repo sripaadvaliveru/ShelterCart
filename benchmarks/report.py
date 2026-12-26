@@ -1,0 +1,133 @@
+"""Validate all trials, export summaries and publish a complete batch to SQLite."""
+import argparse
+import csv
+import json
+import math
+import statistics
+from collections import defaultdict
+from contextlib import closing
+from itertools import product
+from pathlib import Path
+
+from backend import database
+from .run import METHODS, ROOT, SIZES, dataset, validate
+from .charts import chart
+from .sheet import page
+
+DB = Path(database.__file__).with_name("sheltercart.sqlite3")
+
+
+def read_records(path):
+    with path.open(newline="", encoding="utf8") as file:
+        records = list(csv.DictReader(file))
+    for row in records:
+        for field in ("size", "seed", "target", "run", "position", "comparisons", "agreement"):
+            row[field] = int(row[field])
+        row["elapsed_ms"] = float(row["elapsed_ms"])
+        if row["total"] != "":
+            row["total"] = int(row["total"])
+        if row["found"] not in ("True", "False"):
+            raise ValueError("Invalid found flag")
+        row["found"] = row["found"] == "True"
+    return records
+
+
+def check(records):
+    expected = set(product(SIZES, ("match", "miss"), range(1, 6), METHODS))
+    keys = {(r["size"], r["scenario"], r["run"], r["method"]) for r in records}
+    if keys != expected or len(keys) != len(records):
+        raise ValueError("Incomplete, duplicate or unexpected trials")
+    for size in SIZES:
+        seed, rows, _, hit = dataset(size)
+        indices = {key: i for i, (_, key) in enumerate(rows)}
+        outcomes = {}
+        for r in records:
+            if r["size"] != size:
+                continue
+            case = r["scenario"]
+            found = case == "match"
+            target = hit if found else 10001
+            pair = r["left_id"], r["right_id"]
+            left, right = (indices.get(key, -1) for key in pair)
+            first = "naive" if r["run"] % 2 else "pointer"
+            if not (r["seed"] == seed and r["target"] == target and r["agreement"] == 1
+                    and r["found"] == found and r["total"] == (target if found else "")
+                    and (found or pair == ("", ""))
+                    and pair == outcomes.setdefault(case, pair)
+                    and r["position"] == (1 if r["method"] == first else 2)
+                    and 0 <= r["elapsed_ms"] < math.inf
+                    and validate(rows, target, r["method"], (left, right, r["comparisons"]))):
+                raise ValueError(f"Inconsistent result: {r}")
+
+
+def summarise(records):
+    groups = defaultdict(list)
+    for row in records:
+        groups[row["size"], row["scenario"], row["method"]].append(row)
+    summary = []
+    for (size, scenario, method), group in sorted(groups.items()):
+        def mean(key):
+            values = [r[key] for r in group]
+            if "NA" in values:
+                return "NA"
+            return statistics.fmean(map(float, values))
+
+        baseline = statistics.fmean(r["elapsed_ms"] for r in groups[size, scenario, "naive"])
+        elapsed = mean("elapsed_ms")
+        reduction = 100 * (1 - elapsed / baseline) if method == "pointer" and baseline > 0 else "NA"
+        summary.append(dict(size=size, scenario=scenario, method=method, target=group[0]["target"],
+                            runs=len(group), agreements=sum(r["agreement"] for r in group),
+                            mean_ms=elapsed, mean_comparisons=mean("comparisons"),
+                            mean_peak_mb=mean("peak_mb"), mean_nrt_extra_mb=mean("nrt_extra_mb"),
+                            reduction_pct=reduction))
+    return summary
+
+
+def publish(path, records, environment):
+    database.initialise(path)
+    with closing(database.connect(path)) as db, db:
+        for r in records:
+            pair = json.dumps([r["left_id"], r["right_id"]]) if r["found"] else None
+            db.execute("""
+                INSERT INTO benchmark_runs
+                (seed,size,scenario,target,method,run_number,elapsed_ms,comparisons,
+                 peak_mb,pair_ids,total,agreement,environment)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
+                ON CONFLICT(seed,size,scenario,target,method,run_number,environment)
+                DO UPDATE SET elapsed_ms=excluded.elapsed_ms, comparisons=excluded.comparisons,
+                  peak_mb=excluded.peak_mb, pair_ids=excluded.pair_ids,
+                  total=excluded.total, agreement=excluded.agreement
+            """, (r["seed"], r["size"], r["scenario"], r["target"], r["method"], r["run"],
+                  r["elapsed_ms"], r["comparisons"], None if r["peak_mb"] == "NA" else float(r["peak_mb"]),
+                  pair, r["total"] or None, r["agreement"], environment))
+
+
+def report(root=ROOT, path=DB):
+    records = read_records(root / "raw.csv")
+    timings = read_records(root / "timings.csv")
+    if len(timings) != len(records) or any(
+        any(profile[k] != v for k, v in timing.items())
+        for timing, profile in zip(timings, records)
+    ):
+        raise ValueError("Timed and profiled trials do not correspond")
+    check(records)
+    summary = summarise(records)
+    with (root / "means.csv").open("w", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=summary[0])
+        writer.writeheader()
+        writer.writerows(summary)
+    for metric in ("comparisons", "ms"):
+        (root / f"{metric}.svg").write_text(chart(summary, metric), encoding="utf8")
+    metadata = json.loads((root / "environment.json").read_text())
+    (root / "report.html").write_text(page(summary, metadata), encoding="utf8")
+    environment = metadata["started"]
+    publish(path, records, environment)
+    print(f"Published {len(records)} verified trials in {len(summary)} groups for {environment}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", type=Path, default=ROOT)
+    parser.add_argument("--database", type=Path, default=DB)
+    args = parser.parse_args()
+    report(args.output, args.database)
