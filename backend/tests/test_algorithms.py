@@ -2,7 +2,16 @@ from itertools import combinations, product
 
 import pytest
 
-from backend.algorithms import Result, Step, Supply, brute_force, prepare, two_pointer
+from backend.algorithms import Catalogue, Result, Step, Supply, brute_force, prepare, two_pointer
+
+
+def test_presorted_two_pointer_path():
+    rows = [{"id": key, "price": 500} for key in ("A", "B", "a")]
+    data = Catalogue.from_sorted_stock(rows)
+    assert two_pointer(data, 1000) == Result(("A", "a"), 1000, 1)
+    assert two_pointer(Catalogue.from_sorted_stock([]), 1) == Result(None, None, 0)
+    with pytest.raises(ValueError, match="ordered"):
+        Catalogue.from_sorted_stock(rows[::-1])
 
 
 def catalogue(prices):

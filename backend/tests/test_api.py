@@ -68,6 +68,17 @@ def test_miss_filters_and_validation(client):
     assert client.post("/redeem", json={"matchId": "unknown"}).status_code == 404
 
 
+def test_equal_prices_keep_ordinal_ids_in_match_and_trace(client, path):
+    with closing(connect(path)) as db, db:
+        db.execute("UPDATE products SET price=500 WHERE id IN ('P104','P105')")
+    body = {**SEARCH, "targetAmount": 1000, "categories": ["Bedding", "Hygiene", "Food"]}
+    match = client.post("/match", json=body).json()
+    trace = client.post("/trace", json=body).json()
+    assert [p["id"] for p in trace["products"]] == ["P103", "P104", "P105"]
+    assert match["pairIds"] == trace["pairIds"] == ["P103", "P105"]
+    assert match["comparisons"] == trace["comparisons"] == 1
+
+
 def test_trace_limit_applies_after_filtering(client, path):
     with closing(connect(path)) as db, db:
         for i in range(95):

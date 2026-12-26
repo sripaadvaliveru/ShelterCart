@@ -1,7 +1,7 @@
 """Deterministic pair searches over eligible, in-stock supplies."""
 
 from dataclasses import dataclass
-from typing import Iterable, Literal
+from typing import Iterable, Literal, Mapping, Sequence
 
 import numpy as np
 from numba import njit
@@ -20,6 +20,26 @@ class Supply:
 class Catalogue:
     ids: tuple[str, ...]
     prices: NDArray[np.int64]
+
+    @classmethod
+    def from_sorted_stock(cls, rows: Sequence[Mapping]) -> "Catalogue":
+        """Use prefiltered stock in (price, ID) order, without sorting again.
+
+        The stock query guarantees unique IDs and positive integer prices.
+        Preserve row positions for the visualiser and reject ordering drift.
+        """
+        prices = np.empty(len(rows), dtype=np.int64)
+        ids = []
+        previous = None
+        for index, row in enumerate(rows):
+            key = (row["price"], row["id"])
+            if previous is not None and key <= previous:
+                raise ValueError("Expected stock ordered by price then product ID")
+            previous = key
+            prices[index] = row["price"]
+            ids.append(row["id"])
+        prices.flags.writeable = False
+        return cls(tuple(ids), prices)
 
 
 @dataclass(frozen=True)
@@ -116,6 +136,7 @@ def brute_force(data: Catalogue, target: int) -> Result:
 
 
 def two_pointer(data: Catalogue, target: int, *, trace: bool = False) -> Result:
+    """Search inward from both endpoints. Only trace requests retain the path."""
     _positive(target, "Target")
     if not trace:
         return _result(data, pointer_loop(data.prices, target))

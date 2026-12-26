@@ -65,7 +65,7 @@ def search(path: Path, request: Search, *, trace=False):
     rows = database.supplies(path, request.emergency, request.categories)
     if trace and len(rows) > 100:
         raise HTTPException(422, "Trace supports up to 100 eligible supplies. Narrow the filters.")
-    data = algorithms.prepare(algorithms.Supply(p["id"], p["price"]) for p in rows)
+    data = algorithms.Catalogue.from_sorted_stock(rows)
     result = algorithms.two_pointer(data, request.targetAmount, trace=trace)
     outcome = Outcome(found=result.found, pairIds=result.pair, total=result.total,
                       comparisons=result.comparisons)

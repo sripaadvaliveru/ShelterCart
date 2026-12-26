@@ -1,5 +1,31 @@
 # ShelterCart
 
+## Comparing the implementations
+
+The [naive-brute-force branch](https://github.com/sripaadvaliveru/ShelterCart/tree/naive-brute-force)
+isolates the nested-loop implementation. It was extracted from the project
+after both algorithms had already been developed. On main, the API uses
+two pointers and retains the baseline for independent tests and comparisons.
+The stock query filters eligible products and orders by price and ID once.
+The API preserves this order in a linear pass without a second sort.
+
+Run the verification commands below on each branch. In the API docs, submit
+the example request below to POST /match against the original six-item seed.
+Both return P104 and P105. The baseline evaluates 14 pairs and main evaluates
+5. No stock changes until confirmation.
+
+| Evaluation requirement | Evidence or next step |
+| --- | --- |
+| Independent core tests and deterministic ties | backend/tests/test_algorithms.py checks both searches against an exhaustive small-input reference on main |
+| API and duplicate prices | backend/tests/test_api.py checks ordered results, replay, rollback and concurrent confirmations |
+| Largest input | backend/tests/large_miss.py verifies counts for 500,000 products |
+| Five trials per method, scenario and size | Publish the verified 100 runs, timing, allocation coverage and comparison counts |
+| Performance graphs | Export comparisons and elapsed time for both scenarios after validation |
+| Volunteer workflow | Inventory is live. Matching, confirmation, receipts and visualisation still need UI integration |
+| Release | Complete the deployment guide and rehearse a match, miss and benchmark demo |
+
+## Development setup
+
 The first working slice is a read-only Flood inventory with six sample products.
 The approved artwork, shared styles and local fonts come from design-system.
 
