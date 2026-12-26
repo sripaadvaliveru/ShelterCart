@@ -8,6 +8,7 @@ raw evidence in exclusive mode to avoid overwriting a previous experiment.
 
 ```powershell
 .\.venv\Scripts\python.exe -m benchmarks.run --output benchmarks/repeat
+.\.venv\Scripts\python.exe -m benchmarks.memory --output benchmarks/repeat
 .\.venv\Scripts\python.exe -m benchmarks.report --output benchmarks/repeat
 ```
 
@@ -60,3 +61,19 @@ NRT counters do not expose allocation byte sizes, Python objects, stack,
 registers or non-NRT native allocations. Consequently peak_mb is NA,
 stored as SQL NULL. No process-wide RSS delta or theoretical space bound
 is substituted for a measured peak. Missing readings remain unavailable.
+
+### Supplementary Python heap peaks
+
+The separate memory command replays the same search inputs and verifies
+the ordered IDs and comparison count for each trial. It starts tracemalloc
+after preparing the array and warming the compiled method. It records the
+peak number of Python-tracked bytes during the call, including dispatcher,
+argument and return overhead. Allocator reuse can reduce the measured value.
+This excludes the prebuilt catalogue, native stack and untracked native
+allocations. Resolution is one byte and one MB is 1,000,000 bytes.
+
+The supplied memory pass used three independent worker processes
+(`--workers 3`). The original single-search timings remain unchanged.
+See memory-environment.json for the profiling environment and source batch.
+The optional memory.csv must match all 100 original trial keys in order.
+The dashboard and means.csv keep these averages separate from total peak MB.

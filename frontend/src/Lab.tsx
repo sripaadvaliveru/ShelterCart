@@ -184,6 +184,7 @@ type Run = {
   meanTimeMs: number
   meanComparisons: number
   meanPeakMb: number | null
+  meanPythonPeakMb: number | null
   runs: number
   agreements: number
 }
@@ -217,7 +218,7 @@ export function Benchmarks() {
   }
   function csv() {
     const header =
-      'Products,Scenario,Method,Mean comparisons,Mean ms,Mean peak MB,Reduction %,Agreements,Runs'
+      'Products,Scenario,Method,Mean comparisons,Mean ms,Mean total peak MB,Mean Python peak MB,Reduction %,Agreements,Runs'
     save(
       [
         header,
@@ -229,6 +230,7 @@ export function Benchmarks() {
             r.meanComparisons,
             r.meanTimeMs,
             r.meanPeakMb ?? 'NA',
+            r.meanPythonPeakMb ?? 'NA',
             r.method === 'pointer' ? (reduction(r.size, r.scenario) ?? 'NA') : '',
             r.agreements,
             r.runs,
@@ -362,11 +364,17 @@ export function Benchmarks() {
           <table>
             <thead>
               <tr>
-                {['Method', 'Comparisons', 'Time (ms)', 'Peak memory', 'Reduction', 'Agreement'].map(
-                  (label) => (
-                    <th key={label}>{label}</th>
-                  ),
-                )}
+                {[
+                  'Method',
+                  'Comparisons',
+                  'Time (ms)',
+                  'Python peak (MB)',
+                  'Total peak',
+                  'Reduction',
+                  'Agreement',
+                ].map((label) => (
+                  <th key={label}>{label}</th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -381,6 +389,7 @@ export function Benchmarks() {
                     </th>
                     <td>{r ? fmt(r.meanComparisons) : 'Pending'}</td>
                     <td>{r ? fmt(r.meanTimeMs) : 'Pending'}</td>
+                    <td>{r?.meanPythonPeakMb != null ? r.meanPythonPeakMb.toFixed(7) : 'Pending'}</td>
                     <td>{r?.meanPeakMb != null ? fmt(r.meanPeakMb) + ' MB' : 'Pending'}</td>
                     <td>{m === 'naive' ? '—' : pct == null ? 'Pending' : pct.toFixed(5) + '%'}</td>
                     <td>{r ? r.agreements + '/' + r.runs : 'Pending'}</td>
@@ -394,7 +403,7 @@ export function Benchmarks() {
           {batch
             ? 'Recorded ' +
               new Date(batch).toLocaleDateString('en-IN') +
-              ' · Search only. Peak memory unavailable. Negative reduction means brute force was faster.'
+              ' · Python peak includes call overhead and excludes native stack and untracked allocations. Total peak is unavailable. Negative reduction means brute force was faster.'
             : 'Measurements pending. Import the recorded results to populate this view.'}
         </small>
       </section>

@@ -60,6 +60,24 @@ def check(records):
                 raise ValueError(f"Inconsistent result: {r}")
 
 
+def attach_memory(root, records):
+    if not (root / "memory.csv").exists():
+        return
+    meta = json.loads((root / "memory-environment.json").read_text())
+    if meta["source"] != json.loads((root / "environment.json").read_text())["started"]:
+        raise ValueError("Memory measurements belong to another batch")
+    with (root / "memory.csv").open(newline="") as file:
+        for trial, sample in zip(records, csv.DictReader(file), strict=True):
+            if any(str(trial[k]) != sample[k] for k in
+                   ("size", "seed", "scenario", "target", "run", "method")):
+                raise ValueError("Memory sample does not match the timed trial")
+            peak = int(sample["python_peak_bytes"])
+            if peak < 0 or peak / 1_000_000 != float(sample["python_peak_mb"]):
+                raise ValueError("Invalid memory sample")
+            trial["python_peak_bytes"] = peak
+            trial["python_peak_mb"] = sample["python_peak_mb"]
+
+
 def summarise(records):
     groups = defaultdict(list)
     for row in records:
@@ -67,7 +85,7 @@ def summarise(records):
     summary = []
     for (size, scenario, method), group in sorted(groups.items()):
         def mean(key):
-            values = [r[key] for r in group]
+            values = [r.get(key, "NA") for r in group]
             if "NA" in values:
                 return "NA"
             return statistics.fmean(map(float, values))
@@ -79,6 +97,7 @@ def summarise(records):
                             runs=len(group), agreements=sum(r["agreement"] for r in group),
                             mean_ms=elapsed, mean_comparisons=mean("comparisons"),
                             mean_peak_mb=mean("peak_mb"), mean_nrt_extra_mb=mean("nrt_extra_mb"),
+                            mean_python_peak_mb=mean("python_peak_mb"),
                             reduction_pct=reduction))
     return summary
 
@@ -88,7 +107,7 @@ def publish(path, records, environment):
     with closing(database.connect(path)) as db, db:
         for r in records:
             pair = json.dumps([r["left_id"], r["right_id"]]) if r["found"] else None
-            db.execute("""
+            saved = db.execute("""
                 INSERT INTO benchmark_runs
                 (seed,size,scenario,target,method,run_number,elapsed_ms,comparisons,
                  peak_mb,pair_ids,total,agreement,environment)
@@ -97,9 +116,13 @@ def publish(path, records, environment):
                 DO UPDATE SET elapsed_ms=excluded.elapsed_ms, comparisons=excluded.comparisons,
                   peak_mb=excluded.peak_mb, pair_ids=excluded.pair_ids,
                   total=excluded.total, agreement=excluded.agreement
+                RETURNING id
             """, (r["seed"], r["size"], r["scenario"], r["target"], r["method"], r["run"],
                   r["elapsed_ms"], r["comparisons"], None if r["peak_mb"] == "NA" else float(r["peak_mb"]),
-                  pair, r["total"] or None, r["agreement"], environment))
+                  pair, r["total"] or None, r["agreement"], environment)).fetchone()
+            if "python_peak_bytes" in r:
+                db.execute("INSERT OR REPLACE INTO python_peaks VALUES (?,?)",
+                           (saved["id"], r["python_peak_bytes"]))
 
 
 def report(root=ROOT, path=DB):
@@ -111,6 +134,7 @@ def report(root=ROOT, path=DB):
     ):
         raise ValueError("Timed and profiled trials do not correspond")
     check(records)
+    attach_memory(root, records)
     summary = summarise(records)
     with (root / "means.csv").open("w", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=summary[0])

@@ -23,7 +23,10 @@ def page(summary, environment):
     th{background:#dceae1}td:first-child,th:first-child{text-align:left} .loss{color:#a53d28}
     @media print{body{padding:0;font-size:11px}figure,section{break-inside:avoid}svg{min-width:0}td,th{padding:4px}}
     </style><body><small>SHELTERCART / PERFORMANCE STUDY</small>
-    <h1>Brute force and two pointers</h1>""",
+    <h1>Brute force and two pointers</h1>
+    <p>The simulated sponsor funds exactly two different catalogue items at
+    the full voucher value. Each kit is one item. These tests measure the
+    search for a qualifying pair using synthetic prices.</p>""",
     f"""<p>At <b>{big:,} products</b> with no valid pair, mean search time fell from
     <b>{naive['mean_ms']/1000:.2f} seconds</b> to <b>{pointer['mean_ms']:.3f} milliseconds</b>.
     Both methods agreed on the ordered pair or absence of a pair in all 50 paired trials.</p>"""]
@@ -55,6 +58,17 @@ def page(summary, environment):
         parts.append("""<p><b>Memory.</b> No extra Numba Runtime heap allocations were observed
         above the input wrapper control. The counter resolves one allocation event.
         Stack use, other allocators and total peak auxiliary memory in MB remain unavailable.</p>""")
+    if all(r.get("mean_python_peak_mb", "NA") != "NA" for r in summary):
+        parts.append("""<h2>Mean Python heap peak (MB)</h2><p>Separate replays measure
+        Python-tracked allocations including call overhead. The input array,
+        native stack and untracked allocations are excluded.</p><section><table>
+        <tr><th>Products</th><th>Scenario</th><th>Brute force</th><th>Two pointers</th></tr>""")
+        for size in sizes:
+            for case in ("match", "miss"):
+                peaks = [groups[size, case, m]["mean_python_peak_mb"] for m in ("naive", "pointer")]
+                parts.append(f"<tr><td>{size:,}</td><td>{case}</td>"
+                             f"<td>{peaks[0]:.7f}</td><td>{peaks[1]:.7f}</td></tr>")
+        parts.append("</table></section>")
     parts.append(f"""<p>{escape(environment['cpu'])} · {environment['ramBytes']/2**30:.2f} GiB RAM ·
     Python {environment['python'].split()[0]} · Numba {environment['packages']['numba']} ·
     {escape(environment['started'])}</p></body></html>""")

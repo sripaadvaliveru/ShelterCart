@@ -75,6 +75,10 @@ def initialise(path: Path):
             agreement INTEGER NOT NULL CHECK(agreement IN (0,1)), environment TEXT NOT NULL,
             UNIQUE(seed,size,scenario,target,method,run_number,environment)
         ) STRICT""")
+        db.execute("""CREATE TABLE IF NOT EXISTS python_peaks (
+            run_id INTEGER PRIMARY KEY REFERENCES benchmark_runs(id) ON DELETE CASCADE,
+            peak_bytes INTEGER NOT NULL CHECK(peak_bytes >= 0)
+        ) STRICT""")
         if version < 4:
             seed_catalogue(db)
             db.execute("PRAGMA user_version = 4")
@@ -154,8 +158,10 @@ def benchmarks(path):
             SELECT size, scenario, method, seed, target, environment,
                    AVG(elapsed_ms) AS meanTimeMs, AVG(comparisons) AS meanComparisons,
                    CASE WHEN COUNT(peak_mb)=COUNT(*) THEN AVG(peak_mb) END AS meanPeakMb,
+                   CASE WHEN COUNT(peak_bytes)=COUNT(*) THEN AVG(peak_bytes)/1000000.0 END AS meanPythonPeakMb,
                    SUM(agreement) AS agreements, COUNT(*) AS runs, GROUP_CONCAT(id) AS ids
-            FROM benchmark_runs GROUP BY size, scenario, method, seed, target, environment
+            FROM benchmark_runs LEFT JOIN python_peaks ON run_id=id
+            GROUP BY size, scenario, method, seed, target, environment
             ORDER BY size, scenario, method
         """)
         results = []

@@ -58,7 +58,7 @@ Both return P104 and P105. The baseline evaluates 14 pairs and main evaluates
 | Independent core tests and deterministic ties | backend/tests/test_algorithms.py checks both searches against an exhaustive small-input reference on main |
 | API and duplicate prices | backend/tests/test_api.py checks ordered results, replay, rollback and concurrent confirmations |
 | Largest input | backend/tests/large_miss.py verifies counts for 500,000 products |
-| Five trials per method, scenario and size | [100 verified runs](benchmarks/results/raw.csv) and [20 means](benchmarks/results/means.csv). NRT allocations were counted. Total peak memory is unavailable. |
+| Five trials per method, scenario and size | [100 verified runs](benchmarks/results/raw.csv) and [20 means](benchmarks/results/means.csv). [Python heap peaks](benchmarks/results/memory.csv) and native allocation counts have separate scopes. Total peak memory is unavailable. |
 | Performance graphs | [Pair comparisons](benchmarks/results/comparisons.svg) and [elapsed time](benchmarks/results/ms.svg) |
 | Volunteer workflow | Six live screens cover matching, inventory, receipts, stock overview, pointer playback and benchmark comparison |
 | Release | Complete the deployment guide and rehearse a match, miss and benchmark demo |
