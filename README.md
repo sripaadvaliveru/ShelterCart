@@ -21,14 +21,14 @@ Both return P104 and P105. The baseline evaluates 14 pairs and main evaluates
 | Largest input | backend/tests/large_miss.py verifies counts for 500,000 products |
 | Five trials per method, scenario and size | [100 verified runs](benchmarks/results/raw.csv) and [20 means](benchmarks/results/means.csv). NRT allocations were counted. Total peak memory is unavailable. |
 | Performance graphs | [Pair comparisons](benchmarks/results/comparisons.svg) and [elapsed time](benchmarks/results/ms.svg) |
-| Volunteer workflow | Inventory is live. Matching, confirmation, receipts and visualisation still need UI integration |
+| Volunteer workflow | Six live screens cover matching, inventory, receipts, stock overview, pointer playback and benchmark comparison |
 | Release | Complete the deployment guide and rehearse a match, miss and benchmark demo |
 
 See the [benchmark protocol](benchmarks/README.md) for reproduction and SQLite import.
 
 ## Development setup
 
-The first working slice is a read-only Flood inventory with six sample products.
+The shared volunteer workspace uses six sample products across five emergency catalogues.
 The approved artwork, shared styles and local fonts come from design-system.
 
 ## Local setup
@@ -39,12 +39,29 @@ From the project root in PowerShell, using Python 3.11 and Node 24:
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
 npm --prefix frontend ci
+.\.venv\Scripts\python.exe -m benchmarks.report
 .\.venv\Scripts\python.exe dev.py
 ```
 
 On later runs use only the last command. Open http://127.0.0.1:5173
 and http://127.0.0.1:8000/docs. Stop both with Ctrl+C. Vite updates the
 frontend automatically. Restart the launcher after changing Python files.
+
+### Volunteer demo
+
+1. Open Voucher Matching and select Flood with all categories. Enter 1500 and
+   press Enter. Review P104 and P105. View the five comparisons, then return
+   via Edit voucher. The visualiser requests the latest stock for the last search.
+2. Cancel to keep stock unchanged. Enter 1501 to demonstrate manual assistance.
+3. Search for 1500 again and confirm once. Inspect the receipt and updated
+   quantities on Overview, Inventory and Redemptions. Print from either receipt view.
+4. Open Benchmarks. Switch between both scenarios and all five dataset sizes.
+   Export CSV downloads the latest batch of means. Export graphs downloads
+   the displayed pair of charts as SVG. Missing measurements show Pending.
+
+Use Tab and Enter to navigate. Space toggles category checkboxes, Escape closes
+the filter menu, and the narrow layout exposes navigation through Menu.
+The low-stock warning uses five units as the demo threshold.
 
 ## Architecture
 
@@ -56,7 +73,9 @@ frontend automatically. Restart the launcher after changing Python files.
 - backend/database.py initialises backend/sheltercart.sqlite3 on first use.
   Subsequent starts preserve quantities. For a fresh demo, stop the servers
   and rename the database to a unique backup filename before restarting.
-  Only Flood has seed data. Other supported emergency types return empty lists.
+  After a reset, rerun the benchmark import to restore the measured data.
+  All emergency types share stock. Version 3 adds eligibility to existing demo
+  supplies while preserving quantities, confirmed receipts and benchmark rows.
 - backend/algorithms contains the independent Numba searches.
 
 ## API
@@ -67,6 +86,8 @@ Use http://127.0.0.1:8000/docs to try requests or prefix the paths with
 | Method and path | Contract |
 | --- | --- |
 | GET /health | Server status |
+| GET /inventory | All supplies including sold-out stock and emergency eligibility |
+| GET /redemptions | Confirmed simulated receipts, newest first |
 | GET /supplies?emergency=Flood&categories=Food&categories=Hygiene | In-stock eligible rows sorted by price and ID. Repeated categories are alternatives. |
 | POST /match | Return found, pairIds, products, total, remaining, comparisons and matchId. A miss returns HTTP 200 with null pair, amounts, products and ID. |
 | POST /trace | Same input as /match. Return sorted products and ordered zero-based steps. No redeemable ID. Limit 100 eligible products. |
