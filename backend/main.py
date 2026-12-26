@@ -17,6 +17,8 @@ class Search(BaseModel):
     model_config = ConfigDict(extra="forbid")
     emergency: Emergency
     categories: list[Text] = Field(default_factory=list)
+    example: bool = Field(default=False, strict=True)
+    kitsOnly: bool = Field(default=False, strict=True)
     targetAmount: int = Field(strict=True, gt=0, le=2**63 - 1)
 
 
@@ -31,6 +33,7 @@ class Supply(BaseModel):
     category: str
     price: int
     quantity: int
+    contents: list[str] = Field(default_factory=list, description="Components of one prepacked item.")
 
 
 class InventoryItem(Supply):
@@ -66,7 +69,7 @@ class Receipt(Search):
 
 
 def search(path: Path, request: Search, *, trace=False):
-    rows = database.supplies(path, request.emergency, request.categories)
+    rows = database.supplies(path, request.emergency, request.categories, request.example, request.kitsOnly)
     if trace and len(rows) > 100:
         raise HTTPException(422, "Trace supports up to 100 eligible supplies. Narrow the filters.")
     data = algorithms.Catalogue.from_sorted_stock(rows)
@@ -93,7 +96,11 @@ def create_app(path: Path):
         yield
         pending.clear()
 
-    api = FastAPI(title="ShelterCart", lifespan=lifespan)
+    api = FastAPI(title="ShelterCart", lifespan=lifespan, description=(
+        "Simulated sponsored relief programme. Each voucher covers one unit each of exactly "
+        "two distinct eligible products whose prices total the voucher value. A kit counts as "
+        "one product. No match leaves stock unchanged and calls for volunteer assistance."
+    ))
 
     @api.get("/health")
     def health():
@@ -102,9 +109,11 @@ def create_app(path: Path):
     @api.get("/supplies")
     def supplies(
         emergency: Emergency,
+        example: bool = False,
+        kitsOnly: bool = False,
         categories: Annotated[list[Text] | None, Query()] = None,
     ) -> list[Supply]:
-        return database.supplies(path, emergency, categories or [])
+        return database.supplies(path, emergency, categories or [], example, kitsOnly)
 
     @api.post("/match")
     def match(request: Search) -> Match:

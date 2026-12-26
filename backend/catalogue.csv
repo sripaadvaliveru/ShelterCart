@@ -1,0 +1,121 @@
+id,name,category,price,quantity,emergencies
+P105,Family food kit,Food & Nutrition,800,16,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P202,Rice sack 5 kg,Food & Nutrition,320,15,Flood|Cyclone|Earthquake|Cold wave
+P203,Red lentils 1 kg,Food & Nutrition,140,30,Flood|Cyclone|Earthquake|Cold wave
+P204,Wheat flour 2 kg,Food & Nutrition,120,19,Flood|Cyclone|Earthquake|Cold wave
+P205,Oat flakes tin,Food & Nutrition,180,23,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P206,Biscuit pack,Food & Nutrition,50,18,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P207,Cooking oil 1 L,Food & Nutrition,170,20,Flood|Cyclone|Earthquake|Cold wave
+P208,Canned chickpeas,Food & Nutrition,110,33,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P209,Mixed nuts pouch,Food & Nutrition,240,15,Earthquake|Heatwave|Cold wave
+P210,Meal tray,Food & Nutrition,150,26,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P101,Water pack,Drinking Water,100,32,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P212,Water bottle 1 L,Drinking Water,20,33,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P213,Water can 10 L,Drinking Water,160,29,Flood|Cyclone|Earthquake|Heatwave
+P214,Water drum 20 L,Drinking Water,350,12,Flood|Cyclone|Earthquake
+P215,Purification tablets,Drinking Water,80,32,Flood|Cyclone|Earthquake
+P216,Gravity filter,Drinking Water,1250,4,Flood|Cyclone|Earthquake
+P217,Folding water pouch,Drinking Water,90,27,Flood|Cyclone|Earthquake|Heatwave
+P218,Insulated flask,Drinking Water,480,17,Heatwave|Cold wave
+P219,Water dispenser,Drinking Water,680,8,Flood|Cyclone|Earthquake|Heatwave
+P220,Steel water bottle,Drinking Water,260,21,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P104,Hygiene kit,Hygiene,700,12,Flood|Earthquake|Heatwave
+P222,Bath soap,Hygiene,40,33,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P223,Toothbrush pair,Hygiene,60,41,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P224,Toothpaste,Hygiene,80,24,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P225,Sanitary pads,Hygiene,110,31,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P226,Hand wash,Hygiene,120,17,Flood|Cyclone|Earthquake|Heatwave
+P227,Bath towel,Hygiene,210,21,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P228,Shampoo bottle,Hygiene,100,37,Flood|Earthquake|Cold wave
+P229,Nail clippers,Hygiene,50,27,Earthquake|Cold wave
+P230,Comb set,Hygiene,60,37,Flood|Earthquake|Cold wave
+P102,Sanitation kit,Sanitation,300,18,Flood|Cyclone
+P232,Disinfectant bottle,Sanitation,160,24,Flood|Cyclone|Earthquake
+P233,Garbage bags,Sanitation,90,15,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P234,Rubber gloves,Sanitation,100,24,Flood|Cyclone|Earthquake
+P235,Laundry powder,Sanitation,150,29,Flood|Cyclone|Earthquake|Cold wave
+P236,Floor mop,Sanitation,230,14,Flood|Cyclone|Earthquake
+P237,Scrub brush,Sanitation,60,33,Flood|Cyclone|Earthquake
+P238,Covered waste bin,Sanitation,340,9,Flood|Cyclone|Earthquake
+P239,Toilet paper,Sanitation,70,27,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P240,Bucket with lid,Sanitation,190,27,Flood|Cyclone|Earthquake|Heatwave
+P241,Raincoat,Clothing,550,9,Flood|Cyclone
+P242,Cotton T-shirt,Clothing,220,22,Flood|Cyclone|Earthquake|Heatwave
+P243,Wool socks,Clothing,120,15,Cold wave
+P244,Thermal top,Clothing,470,12,Cold wave
+P245,Sun hat,Clothing,140,31,Heatwave
+P246,Rubber boots,Clothing,420,11,Flood|Cyclone
+P247,Winter gloves,Clothing,160,26,Cold wave
+P248,Wool cap,Clothing,130,16,Cold wave
+P249,Cotton trousers,Clothing,300,16,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P250,Fleece jacket,Clothing,890,11,Cold wave
+P103,Blanket,Bedding,500,24,Flood|Cyclone|Earthquake|Cold wave
+P252,Sleeping bag,Bedding,1200,7,Cyclone|Earthquake|Cold wave
+P253,Roll-up mat,Bedding,280,12,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P254,Cotton pillow,Bedding,180,22,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P255,Bed sheet,Bedding,300,23,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P256,Mosquito net,Bedding,360,13,Flood|Cyclone|Heatwave
+P257,Quilt,Bedding,1050,8,Earthquake|Cold wave
+P258,Foam mattress,Bedding,1400,4,Flood|Cyclone|Earthquake|Cold wave
+P259,Travel pillow,Bedding,190,22,Cyclone|Earthquake|Cold wave
+P260,Fleece throw,Bedding,420,19,Cyclone|Earthquake|Cold wave
+P261,Family tent,Shelter,3600,3,Cyclone|Earthquake
+P262,Blue tarpaulin,Shelter,650,12,Flood|Cyclone|Earthquake
+P263,Nylon rope,Shelter,200,15,Flood|Cyclone|Earthquake
+P264,Tent pegs,Shelter,160,24,Cyclone|Earthquake
+P265,Waterproof sheet,Shelter,380,8,Flood|Cyclone|Earthquake
+P266,Privacy screen,Shelter,690,9,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P267,Groundsheet,Shelter,450,16,Flood|Cyclone|Earthquake|Cold wave
+P268,Repair tape,Shelter,110,19,Flood|Cyclone|Earthquake
+P269,Tent poles,Shelter,560,12,Cyclone|Earthquake
+P270,Folding cot,Shelter,1800,3,Flood|Cyclone|Earthquake|Cold wave
+P271,Hand torch,Lighting & Power,250,17,Flood|Cyclone|Earthquake|Cold wave
+P272,Solar lantern,Lighting & Power,850,11,Flood|Cyclone|Earthquake
+P273,AA batteries,Lighting & Power,90,21,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P274,Power bank,Lighting & Power,1100,8,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P275,Headlamp,Lighting & Power,340,10,Flood|Cyclone|Earthquake
+P276,LED bulb,Lighting & Power,130,23,Cyclone|Earthquake
+P277,Solar panel,Lighting & Power,1600,6,Flood|Cyclone
+P278,USB cable,Lighting & Power,100,21,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P279,Rechargeable lamp,Lighting & Power,590,12,Flood|Cyclone|Earthquake|Cold wave
+P280,Wind-up radio,Lighting & Power,920,5,Flood|Cyclone|Earthquake
+P281,Diaper pack,Baby Care,390,14,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P282,Baby wipes,Baby Care,130,32,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P283,Baby blanket,Baby Care,410,11,Flood|Cyclone|Earthquake|Cold wave
+P284,Baby soap,Baby Care,70,34,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P285,Baby towel,Baby Care,180,14,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P286,Feeding bottle,Baby Care,200,21,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P287,Baby bib,Baby Care,80,38,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P288,Infant clothing,Baby Care,280,15,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P289,Baby wash basin,Baby Care,320,19,Flood|Cyclone|Earthquake
+P290,Baby carrier,Baby Care,760,6,Flood|Cyclone|Earthquake|Cold wave
+P106,Cooking kit,Cooking,900,4,Flood|Earthquake|Cold wave
+P292,Steel plate,Cooking,100,37,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P293,Steel tumbler,Cooking,80,25,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P294,Ladle,Cooking,90,33,Flood|Cyclone|Earthquake|Cold wave
+P295,Lidded saucepan,Cooking,340,11,Flood|Cyclone|Earthquake|Cold wave
+P296,Frying pan,Cooking,450,14,Cyclone|Earthquake|Cold wave
+P297,Storage boxes,Cooking,290,10,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P298,Kitchen knife,Cooking,170,20,Cyclone|Earthquake|Cold wave
+P299,Cutting board,Cooking,180,27,Flood|Cyclone|Earthquake|Cold wave
+P300,Pressure cooker,Cooking,1350,4,Flood|Cyclone|Earthquake|Cold wave
+P301,First-aid kit,First Aid,620,11,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P302,Bandage roll,First Aid,50,18,Flood|Cyclone|Earthquake|Cold wave
+P303,Gauze pads,First Aid,70,27,Flood|Cyclone|Earthquake
+P304,Adhesive plasters,First Aid,60,38,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P305,Medical tape,First Aid,80,22,Flood|Cyclone|Earthquake
+P306,Digital thermometer,First Aid,240,21,Flood|Cyclone|Earthquake|Heatwave|Cold wave
+P307,Disposable gloves,First Aid,150,14,Flood|Cyclone|Earthquake
+P308,Face masks,First Aid,120,24,Flood|Cyclone|Earthquake
+P309,Instant cold pack,First Aid,130,32,Earthquake|Heatwave|Cold wave
+P310,First-aid scissors,First Aid,140,19,Flood|Cyclone|Earthquake
+P311,Cooling towel,Thermal Care,180,25,Heatwave
+P312,Folding hand fan,Thermal Care,90,17,Heatwave
+P313,Hot water bag,Thermal Care,260,18,Cold wave
+P314,Reusable ice pack,Thermal Care,150,31,Heatwave
+P315,Heat packs,Thermal Care,120,21,Cold wave
+P316,Emergency foil blanket,Thermal Care,270,21,Cyclone|Earthquake|Cold wave
+P317,Neck cooler,Thermal Care,230,13,Heatwave
+P318,Desk fan,Thermal Care,720,10,Heatwave
+P319,Insulated food jar,Thermal Care,460,17,Cold wave
+P320,Ear warmers,Thermal Care,190,18,Cold wave

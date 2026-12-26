@@ -1,17 +1,45 @@
+import csv
 import sqlite3
 import json
 from datetime import datetime, timezone
 from contextlib import closing
 from pathlib import Path
 
-PRODUCTS = [
-    ("P101", "Water pack", "Water", 100, 32),
-    ("P102", "Sanitation kit", "Cleaning", 300, 18),
-    ("P103", "Blanket", "Bedding", 500, 24),
-    ("P104", "Hygiene kit", "Hygiene", 700, 12),
-    ("P105", "Family food kit", "Food", 800, 16),
-    ("P106", "Cooking kit", "Kitchen", 900, 4),
-]
+EXAMPLE_IDS = ("P101", "P102", "P103", "P104", "P105", "P106")
+
+# Prepacked stock has one SKU. Contents are descriptive, never extra inventory rows.
+KITS = {
+    "P102": ["Bucket", "Scrub brush", "Cleaning liquid", "Cleaning cloth"],
+    "P104": ["Bath soap", "2 toothbrushes", "Toothpaste", "Hand towel"],
+    "P105": ["Rice (5 kg)", "Lentils (1 kg)", "Cooking oil (1 L)", "2 biscuit packs"],
+    "P106": ["Lidded pot", "Saucepan", "2 steel bowls", "Ladle"],
+    "P261": ["Tent body", "Rainfly", "Support poles", "Tent pegs"],
+    "P272": ["Solar lantern", "Charging cable", "Hanging strap"],
+    "P288": ["Cotton sleepsuit", "Baby cap", "Pair of socks"],
+    "P301": ["Gauze pads", "Bandage roll", "Medical tape", "Adhesive plasters"],
+}
+
+
+def product(row):
+    return dict(row, contents=KITS.get(row["id"], []))
+
+
+def seed_catalogue(db):
+    """Install the extended demo once. Preserve live quantities and prices."""
+    with Path(__file__).with_name("catalogue.csv").open(encoding="utf-8-sig", newline="") as file:
+        rows = list(csv.DictReader(file))
+    if len({r["id"] for r in rows}) != len(rows):
+        raise ValueError("Duplicate catalogue ID")
+    for row in rows:
+        key = row["id"]
+        if key in EXAMPLE_IDS:
+            # The original six use shorter category labels in v3.
+            db.execute("""INSERT INTO products VALUES (:id,:name,:category,:price,:quantity)
+                          ON CONFLICT(id) DO UPDATE SET category=excluded.category""", row)
+        else:
+            db.execute("INSERT INTO products VALUES (:id,:name,:category,:price,:quantity)", row)
+        db.executemany("INSERT OR IGNORE INTO eligibility VALUES (?, ?)",
+                       [(e, key) for e in row["emergencies"].split("|")])
 
 
 def connect(path: Path):
@@ -34,9 +62,6 @@ def initialise(path: Path):
             PRIMARY KEY (emergency, product_id)
         ) STRICT""")
         version = db.execute("PRAGMA user_version").fetchone()[0]
-        if version == 0:
-            db.executemany("INSERT INTO products VALUES (?,?,?,?,?)", PRODUCTS)
-            db.execute("INSERT INTO eligibility SELECT 'Flood', id FROM products")
         db.execute("""CREATE TABLE IF NOT EXISTS redemptions (
             match_id TEXT PRIMARY KEY, first_id TEXT NOT NULL REFERENCES products(id),
             second_id TEXT NOT NULL REFERENCES products(id), receipt TEXT NOT NULL,
@@ -50,23 +75,14 @@ def initialise(path: Path):
             agreement INTEGER NOT NULL CHECK(agreement IN (0,1)), environment TEXT NOT NULL,
             UNIQUE(seed,size,scenario,target,method,run_number,environment)
         ) STRICT""")
-        if version < 3:
-            for emergency, codes in {
-                "Cyclone": [101, 102, 103, 105],
-                "Earthquake": [101, 103, 104, 105, 106],
-                "Heatwave": [101, 104, 105],
-                "Cold wave": [101, 103, 105, 106],
-            }.items():
-                db.executemany(
-                    "INSERT OR IGNORE INTO eligibility SELECT ?, id FROM products WHERE id=?",
-                    [(emergency, f"P{code}") for code in codes],
-                )
-            db.execute("PRAGMA user_version = 3")
+        if version < 4:
+            seed_catalogue(db)
+            db.execute("PRAGMA user_version = 4")
 
 
 def inventory(path):
     with closing(connect(path)) as db:
-        products = {row["id"]: dict(row, emergencies=[]) for row in
+        products = {row["id"]: dict(product(row), emergencies=[]) for row in
                     db.execute("SELECT * FROM products ORDER BY price, id")}
         for emergency, key in db.execute("SELECT emergency, product_id FROM eligibility"):
             products[key]["emergencies"].append(emergency)
@@ -79,14 +95,16 @@ def receipts(path):
                 db.execute("SELECT receipt FROM redemptions ORDER BY rowid DESC")]
 
 
-def supplies(path: Path, emergency: str, categories: list[str]):
+def supplies(path: Path, emergency: str, categories: list[str], example: bool = False,
+             kits_only: bool = False):
     sql = """SELECT p.* FROM products p JOIN eligibility e ON e.product_id=p.id
              WHERE e.emergency=? AND p.quantity>0"""
     if categories:
         sql += " AND p.category IN (" + ",".join("?" for _ in categories) + ")"
     with closing(connect(path)) as db:
         rows = db.execute(sql + " ORDER BY p.price, p.id", [emergency, *categories])
-        return [dict(row) for row in rows]
+        return [product(row) for row in rows if (not example or row["id"] in EXAMPLE_IDS)
+                and (not kits_only or row["id"] in KITS)]
 
 
 class StaleMatch(Exception):
@@ -115,9 +133,9 @@ def redeem(path, match_id, pending):
                   AND EXISTS (SELECT 1 FROM eligibility WHERE product_id=products.id AND emergency=?)
                 RETURNING id, name, category, price, quantity
             """, (item.id, item.price, item.category, request.emergency)).fetchone()
-            if updated is None:
+            if updated is None or item.contents != KITS.get(item.id, []):
                 raise StaleMatch
-            stock.append(dict(updated))
+            stock.append(product(updated))
 
         receipt = {
             **request.model_dump(), "matchId": match_id,

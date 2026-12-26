@@ -7,7 +7,7 @@ from fastapi.testclient import TestClient
 from backend.database import connect
 from backend.main import create_app
 
-SEARCH = {"emergency": "Flood", "targetAmount": 1500}
+SEARCH = {"example": True, "emergency": "Flood", "targetAmount": 1500}
 
 
 @pytest.fixture
@@ -26,7 +26,36 @@ def match_id(client):
 
 
 def stock(client):
-    return {p["id"]: p["quantity"] for p in client.get("/supplies?emergency=Flood").json()}
+    return {p["id"]: p["quantity"] for p in client.get("/supplies?emergency=Flood&example=true").json()}
+
+
+def test_two_prepacked_kits(client):
+    def inventory():
+        return {p["id"]: p["quantity"] for p in client.get("/inventory").json()}
+
+    before = inventory()
+    query = {**SEARCH, "example": False, "kitsOnly": True}
+    kits = client.get("/supplies?emergency=Flood&kitsOnly=true").json()
+    assert kits and all(p["contents"] for p in kits)
+    match = client.post("/match", json=query).json()
+    assert match["pairIds"] == ["P104", "P105"]
+    assert client.post("/trace", json=query).json()["products"] == kits
+    request = {"matchId": match["matchId"]}
+    receipt = client.post("/redeem", json=request).json()
+    assert receipt["kitsOnly"]
+    assert [p["contents"] for p in receipt["updatedStock"]] == [
+        p["contents"] for p in match["products"]
+    ]
+    assert client.post("/redeem", json=request).json() == receipt
+    assert client.get("/redemptions").json() == [receipt]
+    assert inventory() == {key: qty - int(key in match["pairIds"]) for key, qty in before.items()}
+
+
+def test_single_kit_cannot_be_used_twice(client):
+    query = {**SEARCH, "kitsOnly": True, "categories": ["Food & Nutrition"], "targetAmount": 1600}
+    assert not client.post("/match", json=query).json()["found"]
+    assert client.post("/match", json={**query, "kitsOnly": "false"}).status_code == 422
+    assert client.get("/redemptions").json() == []
 
 
 def test_match_trace_and_cancel(client, path):
@@ -56,13 +85,13 @@ def test_miss_filters_and_validation(client):
     for target in ["", -1, 0, 2.5, True, "1500", None, 2**63]:
         for route in ["/match", "/trace"]:
             assert client.post(route, json={**SEARCH, "targetAmount": target}).status_code == 422
-    for change in [{"targetAmount": 1501}, {"categories": ["Food"]}, {"emergency": "Cyclone"}]:
+    for change in [{"targetAmount": 1501}, {"categories": ["Food & Nutrition"]}, {"emergency": "Cyclone"}]:
         response = client.post("/match", json={**SEARCH, **change})
         assert response.status_code == 200
         miss = response.json()
         assert not miss["found"]
         assert all(miss[k] is None for k in ("total", "pairIds", "matchId", "products"))
-    filtered = client.post("/match", json={**SEARCH, "categories": ["Food", "Hygiene"]})
+    filtered = client.post("/match", json={**SEARCH, "categories": ["Food & Nutrition", "Hygiene"]})
     assert filtered.json()["comparisons"] == 1
     assert client.post("/redeem", json={"matchId": ""}).status_code == 422
     assert client.post("/redeem", json={"matchId": "unknown"}).status_code == 404
@@ -71,7 +100,7 @@ def test_miss_filters_and_validation(client):
 def test_equal_prices_keep_ordinal_ids_in_match_and_trace(client, path):
     with closing(connect(path)) as db, db:
         db.execute("UPDATE products SET price=500 WHERE id IN ('P104','P105')")
-    body = {**SEARCH, "targetAmount": 1000, "categories": ["Bedding", "Hygiene", "Food"]}
+    body = {**SEARCH, "targetAmount": 1000, "categories": ["Bedding", "Hygiene", "Food & Nutrition"], "example": True}
     match = client.post("/match", json=body).json()
     trace = client.post("/trace", json=body).json()
     assert [p["id"] for p in trace["products"]] == ["P103", "P104", "P105"]
@@ -84,10 +113,10 @@ def test_trace_limit_applies_after_filtering(client, path):
         for i in range(95):
             db.execute("INSERT INTO products VALUES (?, 'Extra','Other',2000,1)", (str(i),))
             db.execute("INSERT INTO eligibility VALUES ('Flood',?)", (str(i),))
-    response = client.post("/trace", json=SEARCH)
+    response = client.post("/trace", json={**SEARCH, "example": False})
     assert response.status_code == 422 and "Narrow" in response.json()["detail"]
     assert client.post("/match", json=SEARCH).json()["found"]
-    assert client.post("/trace", json={**SEARCH, "categories": ["Food"]}).json()["steps"] == []
+    assert client.post("/trace", json={**SEARCH, "categories": ["Food & Nutrition"]}).json()["steps"] == []
 
 
 def test_replay_and_restart(path):
@@ -99,7 +128,7 @@ def test_replay_and_restart(path):
         assert [p["quantity"] for p in receipt["updatedStock"]] == [11, 15]
         assert client.post("/redeem", json=request).json() == receipt
         assert client.get("/redemptions").json() == [receipt]
-        assert client.get("/inventory").json()[3]["quantity"] == 11
+        assert next(i for i in client.get("/inventory").json() if i["id"] == "P104")["quantity"] == 11
     with TestClient(create_app(path)) as client:
         assert client.post("/redeem", json=request).json() == receipt
         assert client.post("/redeem", json={"matchId": pending}).status_code == 404
