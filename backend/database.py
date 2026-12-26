@@ -1,4 +1,6 @@
 import sqlite3
+import json
+from datetime import datetime, timezone
 from contextlib import closing
 from pathlib import Path
 
@@ -34,7 +36,20 @@ def initialise(path: Path):
         if db.execute("PRAGMA user_version").fetchone()[0] == 0:
             db.executemany("INSERT INTO products VALUES (?,?,?,?,?)", PRODUCTS)
             db.execute("INSERT INTO eligibility SELECT 'Flood', id FROM products")
-            db.execute("PRAGMA user_version = 1")
+        db.execute("""CREATE TABLE IF NOT EXISTS redemptions (
+            match_id TEXT PRIMARY KEY, first_id TEXT NOT NULL REFERENCES products(id),
+            second_id TEXT NOT NULL REFERENCES products(id), receipt TEXT NOT NULL,
+            CHECK(first_id <> second_id)
+        ) STRICT""")
+        db.execute("""CREATE TABLE IF NOT EXISTS benchmark_runs (
+            id INTEGER PRIMARY KEY, seed INTEGER NOT NULL, size INTEGER NOT NULL,
+            scenario TEXT NOT NULL, target INTEGER NOT NULL, method TEXT NOT NULL,
+            run_number INTEGER NOT NULL, elapsed_ms REAL NOT NULL,
+            comparisons INTEGER NOT NULL, peak_mb REAL, pair_ids TEXT, total INTEGER,
+            agreement INTEGER NOT NULL CHECK(agreement IN (0,1)), environment TEXT NOT NULL,
+            UNIQUE(seed,size,scenario,target,method,run_number,environment)
+        ) STRICT""")
+        db.execute("PRAGMA user_version = 2")
 
 
 def supplies(path: Path, emergency: str, categories: list[str]):
@@ -45,3 +60,62 @@ def supplies(path: Path, emergency: str, categories: list[str]):
     with closing(connect(path)) as db:
         rows = db.execute(sql + " ORDER BY p.price, p.id", [emergency, *categories])
         return [dict(row) for row in rows]
+
+
+class StaleMatch(Exception):
+    """A selected supply no longer meets the original search conditions."""
+
+
+def redeem(path, match_id, pending):
+    # Take the writer lock before checking for a replay, even across connections.
+    with closing(connect(path)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        saved = db.execute("SELECT receipt FROM redemptions WHERE match_id=?", (match_id,)).fetchone()
+        if saved:
+            return json.loads(saved["receipt"])
+        if pending is None:
+            return None
+
+        request, products = pending
+        first, second = products
+        if first.id == second.id or first.price + second.price != request.targetAmount:
+            raise StaleMatch
+        stock = []
+        for item in products:
+            updated = db.execute("""
+                UPDATE products SET quantity=quantity-1
+                WHERE id=? AND price=? AND category=? AND quantity>0
+                  AND EXISTS (SELECT 1 FROM eligibility WHERE product_id=products.id AND emergency=?)
+                RETURNING id, name, category, price, quantity
+            """, (item.id, item.price, item.category, request.emergency)).fetchone()
+            if updated is None:
+                raise StaleMatch
+            stock.append(dict(updated))
+
+        receipt = {
+            **request.model_dump(), "matchId": match_id,
+            "redeemedAt": datetime.now(timezone.utc).isoformat(),
+            "pairIds": [first.id, second.id], "total": request.targetAmount,
+            "remaining": 0, "updatedStock": stock,
+        }
+        db.execute("INSERT INTO redemptions VALUES (?,?,?,?)",
+                   (match_id, first.id, second.id, json.dumps(receipt)))
+        return receipt
+
+
+def benchmarks(path):
+    with closing(connect(path)) as db:
+        rows = db.execute("""
+            SELECT size, scenario, method, seed, target, environment,
+                   AVG(elapsed_ms) AS meanTimeMs, AVG(comparisons) AS meanComparisons,
+                   CASE WHEN COUNT(peak_mb)=COUNT(*) THEN AVG(peak_mb) END AS meanPeakMb,
+                   SUM(agreement) AS agreements, COUNT(*) AS runs, GROUP_CONCAT(id) AS ids
+            FROM benchmark_runs GROUP BY size, scenario, method, seed, target, environment
+            ORDER BY size, scenario, method
+        """)
+        results = []
+        for row in rows:
+            result = dict(row)
+            result["runIds"] = sorted(map(int, result.pop("ids").split(",")))
+            results.append(result)
+        return results
