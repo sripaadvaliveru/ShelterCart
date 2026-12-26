@@ -10,12 +10,21 @@ import './app.css'
 const Visualiser = lazy(() => import('./Lab').then((m) => ({ default: m.Visualiser })))
 const Benchmarks = lazy(() => import('./Lab').then((m) => ({ default: m.Benchmarks })))
 const pages = {
-  overview: ['Overview', ''],
-  voucher: ['Voucher Matching', 'Find two supplies that match a household voucher.'],
-  inventory: ['Inventory', 'Review supply availability by emergency.'],
-  redemptions: ['Redemptions', 'Review simulated voucher redemptions.'],
-  visualiser: ['Visualiser', 'Two-pointer method.'],
-  benchmarks: ['Benchmarks', 'Compare Two-Pointer and Brute Force across five dataset sizes.'],
+  overview: ['Overview', 'Sponsored relief programme · Two different items per voucher.'],
+  voucher: [
+    'Voucher Matching',
+    'Each sponsored voucher covers exactly two different items. Their prices must add up to the voucher amount.',
+  ],
+  inventory: ['Inventory', 'Each prepacked kit counts as one of the two items on a voucher.'],
+  redemptions: ['Redemptions', 'Review confirmed two-item bundles and print simulated receipts.'],
+  visualiser: [
+    'Visualiser',
+    'See how two pointers find the first pair of distinct items that totals the voucher amount.',
+  ],
+  benchmarks: [
+    'Benchmarks',
+    'Compare two methods for finding an exact two-item bundle across five catalogue sizes.',
+  ],
 }
 type Page = keyof typeof pages
 function current(): Page {
@@ -26,7 +35,12 @@ function App() {
   const [page, setPage] = useState(current)
   const [open, toggle] = useState(false)
   const [revision, refresh] = useState(0)
-  const [query, setQuery] = useState<Query>({ emergency: 'Flood', categories: [], targetAmount: 1500 })
+  const [query, setQuery] = useState<Query>({
+    emergency: 'Flood',
+    categories: [],
+    targetAmount: 1500,
+    example: true,
+  })
   const help = useRef<HTMLDialogElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const [name, subtitle] = pages[page]
@@ -112,20 +126,27 @@ function App() {
         <div className="stack">
           <h2>Help &amp; guide</h2>
           <p>
+            <strong>One voucher, two different items.</strong> This simulated sponsorship covers one unit
+            of each of two different catalogue products. A sealed kit counts as one item, regardless of
+            its contents. Two units of the same product cannot form a pair.
+          </p>
+          <p>
             Select an emergency and any relevant categories. Leave all categories unchecked to search the
             full available catalogue.
           </p>
           <p>
             Enter whole rupees and choose Find a match. Try Flood with ₹1,500 for a match or ₹1,501 for a
-            miss on the original stock.
+            miss. Switch on Six-item example to replay the original five comparisons.
           </p>
           <p>
-            Review both products before confirming. Confirmation removes one unit of each from demo
-            stock. Cancel makes no changes.
+            Check that both items suit the household before confirming. The search returns the first
+            exact pair by price, without assessing need. Confirmation deducts one unit of each. Cancel
+            leaves stock unchanged.
           </p>
           <p>
-            Choose View comparisons to replay the search. If no pair is available, offer manual
-            assistance. This simulation does not determine eligibility for aid.
+            Choose View comparisons to replay the search. If the pair is unsuitable, no match exists or
+            more supplies are needed, ask a volunteer for separate assistance. A voucher result never
+            determines access to aid.
           </p>
           <button className="primary" onClick={() => help.current?.close()}>
             Close guide

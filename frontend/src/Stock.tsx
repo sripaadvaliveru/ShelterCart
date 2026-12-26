@@ -6,10 +6,12 @@ import {
   dateTime,
   emergencies,
   Icon,
+  Kit,
   money,
   shortId,
   Slip,
   useLoad,
+  usePages,
 } from './shared'
 import type { Item, Receipt } from './shared'
 
@@ -29,11 +31,35 @@ export function Inventory() {
   const [query, search] = useState('')
   const [emergency, choose] = useState('')
   const [filters, filter] = useState<string[]>([])
+  const [kitsOnly, setKits] = useState(false)
+  const [availability, setAvailability] = useState('All stock')
+  const [range, setRange] = useState('0-')
+  const [min, max] = range.split('-').map(Number)
+  const [sort, setSort] = useState('Price ↑')
   const items = data.filter(
     (i) =>
+      (!kitsOnly || i.contents.length > 0) &&
       (!emergency || i.emergencies.includes(emergency)) &&
       (!filters.length || filters.includes(i.category)) &&
-      (i.name + ' ' + i.category + ' ' + i.id).toLowerCase().includes(query.trim().toLowerCase()),
+      i.price >= min &&
+      (!max || i.price <= max) &&
+      (availability === 'All stock' ||
+        (availability === 'Low stock'
+          ? i.quantity > 0 && i.quantity <= 5
+          : availability === 'In stock'
+            ? i.quantity > 0
+            : i.quantity === 0)) &&
+      [i.name, i.category, i.id, ...i.contents]
+        .join(' ')
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
+  )
+  if (sort === 'Price ↓') items.reverse()
+  if (sort === 'Name') items.sort((a, b) => a.name.localeCompare(b.name))
+  if (sort === 'Lowest stock') items.sort((a, b) => a.quantity - b.quantity)
+  const { visible, pager } = usePages(
+    items,
+    JSON.stringify([query, emergency, filters, availability, sort, range, kitsOnly]),
   )
   return (
     <div className="stack roomy">
@@ -41,12 +67,36 @@ export function Inventory() {
         <input
           type="search"
           aria-label="Search supplies"
-          placeholder="Search supplies…"
+          placeholder="Search supplies or kit contents…"
           value={query}
           onChange={(e) => search(e.target.value)}
         />
         <EmergencyFilter value={emergency} change={choose} />
         <Categories items={data} values={filters} onChange={filter} />
+        <button aria-pressed={kitsOnly} onClick={() => setKits(!kitsOnly)}>
+          Kits only
+        </button>
+        <select aria-label="Price range" value={range} onChange={(e) => setRange(e.target.value)}>
+          <option value="0-">All prices</option>
+          <option value="0-100">Up to ₹100</option>
+          <option value="101-500">₹101 – ₹500</option>
+          <option value="501-1000">₹501 – ₹1,000</option>
+          <option value="1001-">Over ₹1,000</option>
+        </select>
+        <select
+          aria-label="Stock availability"
+          value={availability}
+          onChange={(e) => setAvailability(e.target.value)}
+        >
+          {['All stock', 'In stock', 'Low stock', 'Out of stock'].map((o) => (
+            <option key={o}>{o}</option>
+          ))}
+        </select>
+        <select aria-label="Sort supplies" value={sort} onChange={(e) => setSort(e.target.value)}>
+          {['Price ↑', 'Price ↓', 'Name', 'Lowest stock'].map((o) => (
+            <option key={o}>{o}</option>
+          ))}
+        </select>
         <button aria-pressed={!grid} onClick={() => setGrid(false)}>
           Table view
         </button>
@@ -54,11 +104,12 @@ export function Inventory() {
           Grid view
         </button>
       </div>
+      {pager}
       {notice ||
         (!items.length ? (
           <p>No supplies match your filters.</p>
         ) : grid ? (
-          <Cards items={items} />
+          <Cards items={visible} />
         ) : (
           <div className="panel scroll" tabIndex={0}>
             <table>
@@ -70,12 +121,15 @@ export function Inventory() {
                 </tr>
               </thead>
               <tbody>
-                {items.map((i) => (
+                {visible.map((i) => (
                   <tr key={i.id}>
                     <td>
                       <div className="row">
                         <Art item={i} />
-                        <b>{i.name}</b>
+                        <div>
+                          <b>{i.name}</b>
+                          <Kit item={i} />
+                        </div>
                       </div>
                     </td>
                     <td>{i.id}</td>
@@ -101,7 +155,8 @@ export function Inventory() {
         ))}
       {!notice && (
         <strong className="success" role="status">
-          {items.length} products, {items.reduce((n, i) => n + i.quantity, 0)} units
+          {items.length} {items.length === 1 ? 'product' : 'products'},{' '}
+          {items.reduce((n, i) => n + i.quantity, 0)} units
         </strong>
       )}
     </div>
@@ -189,7 +244,8 @@ export function Overview() {
   const items = inventory.data ?? [],
     receipts = history.data ?? []
   const total = items.reduce((n, i) => n + i.quantity, 0)
-  const max = items.reduce((n, i) => Math.max(n, i.quantity), 1)
+  const lowest = [...items].sort((a, b) => a.quantity - b.quantity).slice(0, 6)
+  const max = lowest.reduce((n, i) => Math.max(n, i.quantity), 1)
   return (
     <div className="stack roomy">
       <div className="camp">
@@ -223,8 +279,11 @@ export function Overview() {
               ))}
             </section>
             <section className="panel stack">
-              <h2>Stock levels</h2>
-              {items.map((i) => (
+              <div className="between">
+                <h2>Lowest stock</h2>
+                <a href="#inventory">View all</a>
+              </div>
+              {lowest.map((i) => (
                 <div className="stock" key={i.id}>
                   <Art item={i} />
                   <span>

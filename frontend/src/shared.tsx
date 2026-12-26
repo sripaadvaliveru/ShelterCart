@@ -1,9 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 
 export const emergencies = ['Flood', 'Cyclone', 'Earthquake', 'Heatwave', 'Cold wave']
-export type Product = { id: string; name: string; category: string; price: number; quantity: number }
+export type Product = {
+  id: string
+  name: string
+  category: string
+  price: number
+  quantity: number
+  contents: string[]
+}
 export type Item = Product & { emergencies: string[] }
-export type Query = { emergency: string; categories: string[]; targetAmount: number }
+export type Query = {
+  emergency: string
+  categories: string[]
+  targetAmount: number
+  example?: boolean
+  kitsOnly?: boolean
+}
 export type Receipt = Query & {
   matchId: string
   redeemedAt: string
@@ -119,11 +132,108 @@ export function Icon({ name }: { name: string }) {
     </svg>
   )
 }
+const sheets = import.meta.glob('../../design-system/assets/supplies-*.png', {
+  eager: true,
+  import: 'default',
+}) as Record<string, string>
+// White gutters on the hand-painted sheets vary slightly between rows.
+const bounds = [
+  [
+    [0, 282, 564, 830, 1100, 1402],
+    [0, 283, 561, 840, 1122],
+  ],
+  [
+    [0, 285, 570, 828, 1110, 1402],
+    [0, 290, 565, 836, 1122],
+  ],
+  [
+    [0, 295, 557, 838, 1110, 1402],
+    [0, 312, 602, 856, 1122],
+  ],
+  [
+    [0, 303, 575, 835, 1098, 1402],
+    [0, 306, 579, 852, 1122],
+  ],
+  [
+    [0, 295, 565, 840, 1102, 1402],
+    [0, 295, 575, 838, 1122],
+  ],
+  [
+    [0, 301, 572, 834, 1108, 1402],
+    [0, 300, 560, 842, 1122],
+  ],
+]
+const rowCuts: Record<number, number[]> = {
+  2: [0, 282, 564, 830, 1111, 1402],
+  6: [0, 285, 522, 831, 1110, 1402],
+  11: [0, 281, 558, 855, 1110, 1402],
+  15: [0, 250, 552, 839, 1098, 1402],
+  21: [0, 301, 568, 846, 1108, 1402],
+  22: [0, 296, 570, 812, 1108, 1402],
+}
 export function Art({ item }: { item: Product }) {
-  return /^P10[1-6]$/.test(item.id) ? (
-    <span className="art" data-id={item.id} aria-hidden="true" />
-  ) : (
-    <Icon name="Inventory" />
+  if (/^P10[1-6]$/.test(item.id)) return <span className="art" data-id={item.id} aria-hidden="true" />
+  const slot = Number(item.id.slice(1)) - 201
+  if (!/^P\d{3}$/.test(item.id) || slot < 0 || slot >= 120) return <Icon name="Inventory" />
+  const sheet = Math.floor(slot / 20),
+    row = Math.floor((slot % 20) / 5),
+    col = slot % 5
+  const [xs, ys] = bounds[sheet]
+  const x = rowCuts[sheet * 4 + row] ?? xs
+  const width = x[col + 1] - x[col],
+    height = ys[row + 1] - ys[row]
+  return (
+    <span className="art painted" data-id={item.id} aria-hidden="true">
+      <span
+        style={{
+          clipPath:
+            item.id === 'P256'
+              ? 'polygon(0 0,100% 0,100% 43%,92% 63%,100% 79%,100% 100%,0 100%)'
+              : item.id === 'P312'
+                ? 'inset(0 0 0 3%)'
+                : undefined,
+          backgroundImage:
+            'url(' + sheets['../../design-system/assets/supplies-' + sheet + '.png'] + ')',
+          backgroundSize: 140200 / width + '% ' + 112200 / height + '%',
+          backgroundPosition:
+            (100 * x[col]) / (1402 - width) + '% ' + (100 * ys[row]) / (1122 - height) + '%',
+          aspectRatio: width + '/' + height,
+          width: Math.min(100, (width / height) * 100) + '%',
+        }}
+      />
+    </span>
+  )
+}
+
+export function usePages<T>(items: T[], key: string, size = 12) {
+  const [selection, select] = useState({ key, page: 0 })
+  const pages = Math.ceil(items.length / size)
+  const page = selection.key === key ? Math.max(0, Math.min(pages - 1, selection.page)) : 0
+  const start = page * size
+  return {
+    visible: items.slice(start, start + size),
+    pager: pages > 1 && (
+      <div className="pager between">
+        <button disabled={!page} onClick={() => select({ key, page: page - 1 })}>
+          ‹ Previous
+        </button>
+        <span role="status">
+          {start + 1}–{Math.min(items.length, start + size)} of {items.length}
+        </span>
+        <button disabled={page === pages - 1} onClick={() => select({ key, page: page + 1 })}>
+          Next ›
+        </button>
+      </div>
+    ),
+  }
+}
+export function Kit({ item }: { item: Product }) {
+  if (!item.contents?.length) return null
+  return (
+    <details className="kit">
+      <summary>Kit contents</summary>
+      <p>{item.contents.join(' · ')}</p>
+    </details>
   )
 }
 export function Cards({ items, selected = [] }: { items: Product[]; selected?: Product[] }) {
@@ -141,6 +251,7 @@ export function Cards({ items, selected = [] }: { items: Product[]; selected?: P
               {item.category} · {item.quantity} in stock
             </small>
             <strong>{money(item.price)}</strong>
+            <Kit item={item} />
           </article>
         )
       })}
@@ -211,8 +322,13 @@ export function Lines({ items, illustrated = false }: { items: Product[]; illust
         <div key={item.id} className="line">
           {illustrated && <Art item={item} />}
           <div>
-            {item.name}
+            1 × {item.name}
             <small>{item.id}</small>
+            {illustrated ? (
+              item.contents?.length > 0 && <small>{item.contents.join(' · ')}</small>
+            ) : (
+              <Kit item={item} />
+            )}
           </div>
           <strong>{money(item.price)}</strong>
         </div>
@@ -224,7 +340,11 @@ export function Slip({ receipt }: { receipt: Receipt }) {
   return (
     <div className="slip stack">
       <h3>✓ Confirmed</h3>
+      <strong>Sponsored two-item bundle</strong>
       <small>Simulated receipt · {shortId(receipt.matchId)}</small>
+      <div className="between">
+        Voucher value <b>{money(receipt.targetAmount)}</b>
+      </div>
       <div>
         {receipt.emergency} · {dateTime(receipt.redeemedAt)}
       </div>

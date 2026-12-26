@@ -11,6 +11,7 @@ import {
   noPair,
   Slip,
   useLoad,
+  usePages,
 } from './shared'
 import type { Match, Product, Query, Receipt } from './shared'
 
@@ -24,6 +25,8 @@ export function Voucher({
   remember: (q: Query) => void
 }) {
   const [emergency, choose] = useState('Flood')
+  const [example, setExample] = useState(false)
+  const [kitsOnly, setKits] = useState(false)
   const [categories, filter] = useState<string[]>([])
   const [amount, edit] = useState('1500')
   const [match, show] = useState<Match>()
@@ -33,11 +36,25 @@ export function Voucher({
   const [busy, setBusy] = useState(false)
   const [uncertain, setUncertain] = useState(false)
   const { data = [], notice } = useLoad<Product[]>(
-    'supplies?emergency=' + encodeURIComponent(emergency),
+    'supplies?emergency=' +
+      encodeURIComponent(emergency) +
+      '&example=' +
+      example +
+      '&kitsOnly=' +
+      kitsOnly,
     revision,
   )
   const eligible = data.filter((p) => !categories.length || categories.includes(p.category))
-  const request = { emergency, categories, targetAmount: Number(amount) }
+  const request = { emergency, categories, targetAmount: Number(amount), example, kitsOnly }
+  const matched = new Set(match?.products?.map((p) => p.id))
+  const ordered = match?.products
+    ? [...match.products, ...eligible.filter((p) => !matched.has(p.id))]
+    : eligible
+  const { visible, pager } = usePages(
+    ordered,
+    JSON.stringify([emergency, example, kitsOnly, categories, match?.matchId]),
+    6,
+  )
   const locked = busy || uncertain
   function clear() {
     show(undefined)
@@ -46,6 +63,27 @@ export function Voucher({
     flag(false)
     setUncertain(false)
   }
+  function setAmount(value: string) {
+    clear()
+    edit(value)
+  }
+  function broaden() {
+    clear()
+    filter([])
+    setKits(false)
+    setExample(false)
+  }
+  const assistance = (
+    <div className="assistance stack">
+      <strong>{noPair}</strong>
+      <p>Stock is unchanged. Check the voucher value and offer separate support for unmet needs.</p>
+      {(categories.length > 0 || kitsOnly || example) && (
+        <button disabled={locked} onClick={broaden}>
+          Show all eligible supplies
+        </button>
+      )}
+    </div>
+  )
   async function find() {
     if (locked) return
     clear()
@@ -91,7 +129,24 @@ export function Voucher({
   return (
     <div className="split workspace">
       <section className="stack catalogueArea">
-        <h3>Emergency type</h3>
+        <div className="between">
+          <h3>Emergency type</h3>
+          <label className="example">
+            <input
+              type="checkbox"
+              checked={example}
+              disabled={locked}
+              onChange={(e) => {
+                clear()
+                setKits(false)
+                filter([])
+                choose('Flood')
+                setExample(e.target.checked)
+              }}
+            />
+            Six-item example
+          </label>
+        </div>
         <div className="emergencies">
           {emergencies.map((e) => (
             <button
@@ -100,6 +155,7 @@ export function Voucher({
               aria-pressed={emergency === e}
               onClick={() => {
                 clear()
+                setExample(false)
                 choose(e)
                 filter([])
               }}
@@ -111,22 +167,36 @@ export function Voucher({
         </div>
         <div className="between sectionHead">
           <h2>Available supplies</h2>
-          <Categories
-            items={data}
-            values={categories}
-            disabled={locked}
-            onChange={(v) => {
-              clear()
-              filter(v)
-            }}
-          />
+          <div className="row">
+            <button
+              aria-pressed={kitsOnly}
+              disabled={locked}
+              onClick={() => {
+                clear()
+                filter([])
+                setKits(!kitsOnly)
+              }}
+            >
+              Kits only
+            </button>
+            <Categories
+              items={data}
+              values={categories}
+              disabled={locked}
+              onChange={(v) => {
+                clear()
+                filter(v)
+              }}
+            />
+          </div>
         </div>
-        <div className="products">
+        <div className="products stack">
+          {pager}
           {notice ||
             (!eligible.length ? (
-              <p className="status warning">{noPair}</p>
+              <p className="subtle">No supplies in this selection.</p>
             ) : (
-              <Cards items={eligible} selected={match?.products ?? []} />
+              <Cards items={visible} selected={match?.products ?? []} />
             ))}
         </div>
       </section>
@@ -167,11 +237,21 @@ export function Voucher({
                   disabled={locked}
                   aria-invalid={invalid}
                   aria-describedby="feedback"
-                  onChange={(e) => {
-                    clear()
-                    edit(e.target.value)
-                  }}
+                  onChange={(e) => setAmount(e.target.value)}
                 />
+              </div>
+              <div className="presets" role="group" aria-label="Suggested sponsored amounts">
+                {[800, 1000, 1500].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    disabled={locked}
+                    aria-pressed={Number(amount) === n}
+                    onClick={() => setAmount(String(n))}
+                  >
+                    {money(n)}
+                  </button>
+                ))}
               </div>
               <button className={match?.found ? '' : 'primary'} disabled={locked || !!notice}>
                 <Icon name="Search" />
@@ -182,16 +262,22 @@ export function Voucher({
               {busy ? 'Please wait…' : error && <span className="status error">{error}</span>}
             </div>
             <div className="receipt stack" aria-live="polite">
-              {!match ? (
+              {!match && !notice && !eligible.length ? (
+                assistance
+              ) : !match ? (
                 <p className="subtle">
-                  Find two supplies that use the full voucher amount. Stock changes only after
-                  confirmation.
+                  A kit counts as one item. Choose a suggested amount or enter the value on the voucher.
+                  Stock changes only after confirmation.
                 </p>
               ) : (
                 <>
                   {match.products ? (
                     <>
                       <h3 className="success">✓ Exact match found</h3>
+                      <small>
+                        Check that both items suit the household. Confirming deducts one unit of each.
+                        Each kit counts as one item.
+                      </small>
                       <Lines items={match.products} />
                       <strong className="between">
                         Total <span>{money(match.total!)}</span>
@@ -201,17 +287,24 @@ export function Voucher({
                       </div>
                     </>
                   ) : (
-                    <div className="status warning">{noPair}</div>
+                    assistance
                   )}
-                  <button
-                    className="quiet"
-                    disabled={locked}
-                    onClick={() => {
-                      location.hash = 'visualiser'
-                    }}
-                  >
-                    View {match.comparisons} comparison{match.comparisons === 1 ? '' : 's'} →
-                  </button>
+                  {eligible.length > 100 ? (
+                    <p>
+                      {match.comparisons} comparisons. Narrow the categories to 100 or fewer products to
+                      view the steps.
+                    </p>
+                  ) : (
+                    <button
+                      className="quiet"
+                      disabled={locked}
+                      onClick={() => {
+                        location.hash = 'visualiser'
+                      }}
+                    >
+                      View {match.comparisons} comparison{match.comparisons === 1 ? '' : 's'} →
+                    </button>
+                  )}
                 </>
               )}
             </div>

@@ -55,7 +55,9 @@ export function Visualiser({ query }: { query: Query }) {
       <div className="panel between">
         <h2>Target {money(query.targetAmount)}</h2>
         <span>
-          {query.emergency} · {query.categories.join(', ') || 'All categories'}
+          {query.emergency} · {query.example ? 'Six-item example · ' : ''}
+          {query.kitsOnly ? 'Kits only · ' : ''}
+          {query.categories.join(', ') || 'All categories'}
         </span>
         {!!step && (
           <strong>
