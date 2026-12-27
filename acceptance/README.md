@@ -1,7 +1,7 @@
 # ShelterCart acceptance report
 
-All 11 cases in SRS v1.0 §6.1 passed locally against application revision
-`d88adc1`. The production frontend build ran in headless Microsoft Edge
+All 11 cases in SRS v1.0 §6.1 passed again after the [UI refinements](../docs/ui-ux-audit.md).
+The production frontend build ran in headless Microsoft Edge
 against FastAPI and a temporary SQLite database. This checks local integration.
 A hosted deployment still needs its own fresh-browser smoke test.
 
@@ -10,7 +10,7 @@ A hosted deployment still needs its own fresh-browser smoke test.
 | T01 | Six-item ₹1,500 example returned P104 and P105 with ₹0 remaining. Two pointers used 5 comparisons and brute force used 14. | Pass |
 | T02 | Prices 400, 200, 300, 100 with target 500 returned D then A despite another valid pair. | Pass |
 | T03 | Three prices of 500 with target 1,000 returned distinct IDs A and C. | Pass |
-| T04 | Empty stock and one ₹500 ID with quantity two both produced zero comparisons, assistance and disabled confirmation. | Pass |
+| T04 | Empty stock and one ₹500 ID with quantity two both showed assistance and disabled confirmation before submission. Both searches returned zero comparisons. | Pass |
 | T05 | A sold-out B and an ineligible C were both excluded. A alone could not be redeemed. | Pass |
 | T06 | Blank, -1, 0, 2.5 and text gave inline feedback without a match request. | Pass |
 | T07 | Prices 100, 200, 300 with target 600 produced a miss after 3 baseline and 2 pointer comparisons. | Pass |
@@ -34,7 +34,10 @@ npm install --prefix acceptance --no-save --package-lock=false playwright-core@1
 ```
 
 The routine suite passed 42 tests. The separate largest-miss check passed
-in 146.60 seconds on the test machine. The browser runner exercises the
+in 233.79 seconds on the latest run. This is test duration, separate from
+the recorded benchmark timings. Additional checks cover mobile focus order,
+inventory filtering, benchmark summaries, step markers and navigation through
+six receipts across two pages. The browser runner exercises the
 optimised API. The independent Python tests cover both algorithms.
 The runner changes inventory only in its disposable database. It simulates
 the T11 network failure by aborting one browser request. All successful
