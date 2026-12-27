@@ -47,6 +47,39 @@ async function workflows(p, db) {
     await p.getByLabel('Six-item example').check()
     await p.getByText('P104', { exact: true }).first().waitFor()
   }
+  await p.setViewportSize({ width: 390, height: 844 })
+  await p.goto(url + '/#voucher')
+  await p.locator('.pager').waitFor()
+  await click('Menu')
+  await p.keyboard.press('Tab')
+  await p.keyboard.press('Escape')
+  await p.locator('.menu:focus').waitFor()
+  await click('Menu')
+  await click('Help & guide')
+  await p.keyboard.press('Escape')
+  await p.locator('.menu:focus').waitFor()
+  await p.locator('.categories summary').press('Tab')
+  await p.locator('#amount:focus').waitFor()
+  await p.keyboard.press('Shift+Tab')
+  await p.locator('.categories summary:focus').waitFor()
+  await click('Menu')
+  await clickLink('inventory')
+  await p.locator('.catalogue .status').first().waitFor()
+  await click('Filters & sort')
+  await p.getByLabel('Stock availability').selectOption('Low stock')
+  await p.locator('.catalogue .warning').first().waitFor()
+  await click('Table view')
+  await p.locator('tbody').waitFor()
+  await click('Menu')
+  await clickLink('benchmarks')
+  await p.locator('.methodCards').waitFor()
+  assert.equal(await p.locator('.methodCards dd').count(), 12)
+  assert.match(await p.locator('.methodCards').innerText(), /124,999,750,000/)
+  console.log('Mobile navigation, inventory and benchmark summaries PASS')
+  await p.setViewportSize({ width: 1440, height: 980 })
+  async function clickLink(key) {
+    await p.locator('nav a[href="#' + key + '"]').click()
+  }
   await open()
   const first = await search(1500)
   assert.deepEqual(
@@ -64,6 +97,7 @@ async function workflows(p, db) {
     [4, 5, '1,500', 'Exact'],
   ].entries()) {
     await p.getByText('Step ' + (i + 1) + ' of 5').waitFor()
+    assert.equal(await p.locator('.stepDots .current').innerText(), String(i + 1))
     const text = await equation.innerText()
     for (const part of ['P10' + l, 'P10' + r, '= ₹' + sum, reason]) assert.ok(text.includes(part), text)
     assert.equal(await p.locator('.gone').count(), i)
@@ -110,6 +144,30 @@ async function workflows(p, db) {
   assert.deepEqual(await get('redemptions'), [receipt])
   console.log('T09 PASS')
 
+  // Add five receipts in this disposable database to exercise the second page.
+  for (let i = 0; i < 5; i++) {
+    const match = await p.request.post(url + '/api/match', {
+      data: { example: true, emergency: 'Flood', targetAmount: 600 },
+    })
+    const saved = await p.request.post(url + '/api/redeem', {
+      data: { matchId: (await match.json()).matchId },
+    })
+    assert.equal(saved.status(), 200)
+  }
+  await clickLink('redemptions')
+  await p.setViewportSize({ width: 390, height: 844 })
+  await click('Next ›')
+  await p.locator('.receiptButton').click()
+  await p.locator('.ticket:focus').waitFor()
+  assert.ok(
+    (await p.locator('.slip:visible').innerText()).includes(receipt.matchId.slice(0, 8).toUpperCase()),
+  )
+  await click('↑ Back to receipts')
+  await p.locator('h2:focus').waitFor()
+  await p.setViewportSize({ width: 1440, height: 980 })
+  await clickLink('voucher')
+  console.log('Receipt paging and mobile detail focus PASS')
+
   // Disposable catalogue for the SRS letter-ID fixtures.
   const fixture = async (prices, qty = [], excluded = []) => {
     db.exec("DELETE FROM eligibility WHERE emergency='Flood'")
@@ -133,6 +191,8 @@ async function workflows(p, db) {
   console.log('T03 PASS')
   for (const prices of [[], [500]]) {
     await fixture(prices)
+    await p.locator('.ticket .assistance').waitFor()
+    assert.ok(await confirm.isDisabled())
     assert.equal((await search(1000)).comparisons, 0)
   }
   console.log('T04 PASS')
