@@ -1,124 +1,94 @@
 # ShelterCart
 
-Smart Relief. Right Supplies. Exact Match.
-ShelterCart is an emergency relief voucher management system designed to simplify the distribution of essential supplies during natural disasters and emergency situations. It helps relief volunteers identify two different eligible products whose combined prices exactly match the voucher amount allocated to a household.
-By applying the Two-Pointer Algorithm, ShelterCart provides an efficient way to match products while supporting inventory management, voucher redemption and receipt generation.
-
-The project demonstrates how algorithmic problem-solving can be applied to a real-world emergency relief scenario.
+ShelterCart is an academic simulation of a sponsored emergency relief programme.
+A volunteer selects an emergency and enters a voucher amount. ShelterCart finds
+two different in-stock supplies that cost exactly that amount. The volunteer
+reviews the suggestion with the household before confirming.
 
 ## Why exactly two items?
 
-ShelterCart focuses on finding two different eligible items whose combined prices exactly match the voucher value.
-This approach makes the relief distribution process simple, transparent and easy to verify.
+The fictional sponsor funds **one unit each of two distinct catalogue IDs**.
+Equal prices are allowed. Two units of the same product cannot form a pair.
+The voucher must be spent in full, with no change or partial redemption.
+The ₹800, ₹1,000 and ₹1,500 buttons are shortcuts. Volunteers can also enter
+a positive whole-rupee amount.
 
-- Clear allocation: Each voucher is used to select exactly two items within the allocated amount.
-- Avoids unnecessary spending: The selected items must add up to the voucher value without exceeding or falling short of it.
-- Encourages efficient selection: Instead of checking every possible combination, the system uses the Two-Pointer Algorithm to find a matching pair efficiently.
-- Easy verification: Volunteers can quickly confirm the selected items and their combined price before completing the redemption.
+For example, a ₹700 hygiene kit (P104) and an ₹800 family food kit (P105)
+use a ₹1,500 voucher. A prepacked kit counts as one item. Confirmation
+deducts one of each kit and leaves separately stocked components untouched.
 
-Example: If a family receives a voucher worth ₹500, the system searches for two different eligible items, such as a food kit worth ₹300 and a hygiene kit worth ₹200. Since their total is exactly ₹500, the pair is a valid match.
+The first exact match may be unsuitable. Review the contents, cancel if
+needed and offer manual assistance when there is no suitable pair. A failed
+search changes no stock and never determines access to relief.
 
-This fixed two-item requirement also gives the project a clear algorithmic objective and makes it easier to demonstrate and compare different pair-search approaches.
+## Catalogue
 
-## Scope and future work
+The [demo catalogue](backend/catalogue.csv) contains 120 illustrated products
+across 12 categories, including eight kits. Emergency lists share stock.
 
-Current Scope
-
-The current CartBundle implementation focuses on finding exactly two different eligible items whose combined prices match the voucher amount.
-The project keeps the matching process focused and predictable through a fixed pair size and deterministic traversal.
-
-The current scope does not include:
-
-- Ranking items based on individual needs.
-- Selecting the best option from multiple matching pairs.
-- Assigning additional benefits to beneficiaries.
-- Tracking the identities of issued vouchers.
-
-Replay protection is applied to a confirmed match ID. It does not prevent every future search using the same voucher amount.
-
-Future Enhancements
-
-The project can be extended with additional capabilities, such as:
-
-- Flexible item selection: Support vouchers that allow more than two items.
-- Quantity limits: Introduce clear limits on how many units of each item can be selected.
-- Advanced matching: Use a bounded subset-sum approach to find combinations of multiple items.
-- Separate performance testing: Benchmark the extended matching approach independently.
-
-These enhancements can expand the system's capabilities while keeping the original Two-Pointer-based pair-matching task independent.
-
-## Comparing the implementations
-
-ShelterCart supports two algorithmic approaches for identifying eligible supply combinations that match the allocated voucher amount.
-
-Algorithm Comparison
-
-1. Naive Brute-Force Approach
-
-- Uses nested loops to examine every possible pair of eligible products.
-- Provides a straightforward baseline for validating the matching logic.
-- Evaluates all possible combinations, making it less efficient for larger datasets.
-- Implemented separately in the ""naive-brute-force" branch" (https://github.com/spurthika257/ShelterCart/tree/naive-brute-force).
-
-2. Optimized Two-Pointer Approach
-
-- Uses the Two-Pointer technique to identify matching product pairs efficiently.
-- Filters eligible products and sorts them by price and ID before searching.
-- Preserves the sorted order through a single linear traversal without requiring an additional sort.
-- Reduces unnecessary pair comparisons and improves search efficiency.
-- Implemented in the main branch.
-
-Performance Comparison
-
-Both implementations were tested using the same matching scenario to evaluate their efficiency.
-
-### Performance Comparison
-
-| Evaluation Metric | Brute-Force Approach | Two-Pointer Approach |
-|:------------------|:---------------------|:---------------------|
-| Matching Results  | P104, P105           | P104, P105           |
-| Pair Comparisons  | 14                   | 5                    |
-| Search Approach   | Nested Loops         | Two Pointers         |
-| Efficiency        | Less Efficient       | More Efficient       |
-
-Result: Both algorithms produce the same matching products. However, the optimized Two-Pointer approach reduces pair comparisons from 14 to 5, improving search efficiency.
-
-### Testing and Verification
-
-The implementations are evaluated using independent tests to ensure correctness, reliability, and performance.
-
-| Testing Area | Verification Details |
-|---|---|
-| Algorithm Correctness | `backend/tests/test_algorithms.py` validates both approaches against an exhaustive reference implementation. |
-| API Functionality | `backend/tests/test_api.py` checks ordered results, replay, rollback, and concurrent confirmations. |
-| Large Dataset Testing | `backend/tests/large_miss.py` verifies search counts with up to 500,000 products. |
-| Benchmark Testing | Multiple trials are conducted across different methods, scenarios, and input sizes. |
-| Performance Analysis | Pair comparisons, execution time, and memory usage are evaluated. |
-
-## Development setup
-
-Demo Catalogue
-
-The demo catalogue contains 120 unique supplies, with ten products in each category.
-
-| Disaster Category | Eligible Products |
+| Emergency | Assigned products before stock filtering |
 |---|---:|
 | Flood | 90 |
 | Cyclone | 96 |
 | Earthquake | 99 |
 | Heatwave | 53 |
-| Cold Wave | 77 |
+| Cold wave | 77 |
 
-Catalogue Details:
+Select one or more categories to include products in any selected category.
+An empty selection includes all categories. **Kits only** filters by the
+kit's own category. The search covers all eligible stock across pages.
 
-- Product lists may overlap and share stock across disaster categories.
-- Prices, quantities, and eligibility values are provided for demonstration purposes.
-- Inventory pages display 12 products, while voucher pages display 6 products.
-- The matching algorithm searches the complete eligible product list and displays the matching pair on the first page.
-- The six original product IDs retain their existing illustrations.
-- New product IDs begin from "P201" and use zero-based sheet positions across six 5×4 illustration sheets in "design-system/assets".
-- Positions corresponding to original products are reserved.
-- Approved artwork, shared styles, and local fonts are maintained in the design system.
+## Comparing the implementations
+
+The [naive-brute-force branch](https://github.com/sripaadvaliveru/ShelterCart/tree/naive-brute-force)
+isolates the baseline. The [main implementation](backend/algorithms/search.py)
+keeps both searches available for independent tests and benchmarking.
+The API uses two pointers.
+
+Both methods use ascending price and then case-sensitive product ID.
+Brute force advances the left index and scans right indices in descending
+order for each left index. It stops at the first exact match and exhausts
+all pairs only on a miss. Two pointers start at opposite ends. If the sum
+is too low, even the largest remaining partner cannot rescue the left
+item. If it is too high, even the smallest partner cannot rescue the right
+item. This preserves the baseline's first pair even with duplicate prices.
+
+| Six-item example, ₹1,500 | Brute force | Two pointers |
+|---|---:|---:|
+| Ordered match | P104, P105 | P104, P105 |
+| Pair comparisons | 14 | 5 |
+| Worst-case search time | O(n²) | O(n) |
+| Worst-case time including sorting | O(n²) | O(n log n) |
+| Search auxiliary space | O(1) | O(1) |
+
+Sorting, input storage and optional visualiser traces are separate from
+the search space bound.
+
+## Benchmark results
+
+Five input sizes × two scenarios × two methods × five runs produced
+[100 verified trials](benchmarks/results/trials.csv) and
+[20 averages](benchmarks/results/means.csv). Both methods agreed in all
+50 paired trials. Timings exclude sorting and compilation.
+
+| 500,000 products | Brute force | Two pointers |
+|---|---:|---:|
+| Mean time with a valid pair | 0.82368 ms | 2.34686 ms |
+| Mean time with no pair | 185,825.02004 ms | 5.48110 ms |
+| Comparisons with no pair | 124,999,750,000 | 499,999 |
+| Native auxiliary peak on the measured build | 64 bytes | 24 bytes |
+
+The two-pointer search reduced mean time by 99.997% on the largest miss.
+For the largest valid target both methods reached a match after 293,014
+comparisons and brute force finished sooner. Hit times depend on where the
+first pair occurs.
+
+[Native peaks](benchmarks/results/native.csv) cover the compiled search frame
+and extra heap on the measured Windows x64 build. [Python heap peaks](benchmarks/results/memory.csv)
+include dispatcher overhead in a separate run. Do not add these measurements
+or interpret them as total process RAM.
+
+[Execution time graph](benchmarks/results/ms.svg) · [Comparison graph](benchmarks/results/comparisons.svg) · [Environment](benchmarks/results/environment.json) · [Reproduction and profiling guide](benchmarks/README.md)
 
 ## Local setup
 
@@ -134,14 +104,27 @@ npm --prefix frontend ci
 On later runs use only the last command. Open http://127.0.0.1:5173
 and http://127.0.0.1:8000/docs. Stop both with Ctrl+C. Vite updates the
 frontend automatically. Restart the launcher after changing Python files.
-The API imports the bundled verified benchmark results into a new or empty
-database during startup.
+
+### Automatic benchmark import
+
+At startup the API reads the bundled evidence in [benchmarks/results](benchmarks/results).
+It checks the recorded batch against SQLite, validates missing or changed data
+and restores the batch in one transaction. Existing trials from other batches
+are preserved. A complete, unchanged batch skips dataset reconstruction and
+database updates. No benchmarks run and no report files are written at startup.
+
+The evidence directory can be read-only. SQLite needs a writable directory.
+If evidence is missing or invalid, check the startup warning, restore the
+original evidence files and restart. The app remains available with any
+previously saved results. To deliberately regenerate CSV, SVG and HTML
+reports in a writable checkout, run `python -m benchmarks.report` in the
+virtual environment. This also imports the verified batch.
 
 ## Volunteer Demo
 
 Follow these steps to demonstrate the complete ShelterCart voucher workflow.
 
-1. **Voucher Matching:** Open Voucher Matching and enable the Six-item example. Enter ₹1,500 and press Enter. Review matching products P104 and P105, and examine the five algorithm comparisons. Return using Edit Voucher. The visualiser retrieves the latest stock information for the previous search.
+1. **Voucher Matching:** Open Voucher Matching, choose Flood and enable the Six-item example. Enter ₹1,500 and press Enter. Review matching products P104 and P105, and examine the five algorithm comparisons. Return using Edit Voucher. The visualiser retrieves the latest stock information for the previous search.
 
 2. **Kit Exploration:** Expand the Kit Contents section and cancel to keep the stock unchanged. Enter ₹1,501 to demonstrate the manual assistance workflow. A failed match does not mean that assistance is denied.
 
@@ -177,9 +160,9 @@ ShelterCart follows a modular architecture that separates the frontend, backend,
 - `backend/database.py` initializes the SQLite database at `backend/sheltercart.sqlite3` on first use.
 - Subsequent application starts preserve existing inventory quantities.
 - For a fresh demonstration, stop the servers and rename the database file to a unique backup filename before restarting.
-- After resetting the database, rerun the benchmark import to restore measured data.
+- Restarting after a reset seeds the catalogue and imports the bundled measurements automatically.
 - All emergency categories share the same stock.
-- Database Version 3 adds eligibility information to existing demo supplies while preserving quantities, confirmed receipts, and benchmark records.
+- Schema version 4 adds the expanded catalogue to earlier installations while preserving existing quantities and receipts.
 
 ### Algorithm Module
 
@@ -193,14 +176,18 @@ Use the interactive API documentation at `http://127.0.0.1:8000/docs` to test re
 
 All monetary values are represented as integer rupees.
 
-### API Endpoints
+### API endpoints
 
-| Method | Endpoint | Description |
+| Method | Endpoint | Behaviour |
 |---|---|---|
-| POST | `/match` | Finds matching supply pairs for the requested voucher amount. Returns matching products, total, remaining amount, comparisons, and match ID. If no match is found, returns HTTP 200 with null matching details. |
-| POST | `/trace` | Returns sorted eligible products and ordered zero-based search steps. Supports up to 100 eligible products. |
-| POST | `/redeem` | Confirms a voucher using the match ID and returns the receipt with updated stock information. |
-| GET | `/benchmarks` | Retrieves saved benchmark run groups, averages, agreements, and run IDs. Returns empty data until benchmark trials are recorded. |
+| GET | `/health` | Reports whether the API is running. |
+| GET | `/supplies` | Returns eligible in-stock supplies for an emergency and optional filters. |
+| GET | `/inventory` | Lists the full catalogue including sold-out stock. |
+| GET | `/redemptions` | Lists confirmed simulation receipts. |
+| POST | `/match` | Returns the first pair, prices, balance, comparisons and match ID. A miss returns HTTP 200 with `found=false` and null pair and total. |
+| POST | `/trace` | Returns sorted products and pointer steps for up to 100 eligible products. Narrow filters for larger inputs. |
+| POST | `/redeem` | Accepts a match ID, rechecks stock, prices and eligibility, then deducts both units atomically. |
+| GET | `/benchmarks` | Returns saved means, agreement counts and run IDs grouped by batch. |
 
 ### Example API Request
 
@@ -217,18 +204,11 @@ Example request for `/match` or `/trace`:
 }
 ```
 
-## Pair Search
-
-The pair-search module identifies two eligible supplies whose combined prices match the allocated voucher amount.
-
-### Algorithm Preparation
-
-Before searching, the system:
-- Applies eligibility rules based on the selected emergency and categories.
-- Rejects duplicate product IDs.
-- Removes unavailable products.
-- Sorts products by price, followed by case-sensitive ID.
-- Reuses the prepared catalogue for both search algorithms.
+The optional `example` and `kitsOnly` flags apply to supplies, matching and
+tracing. The six-item example shares live demo stock. Invalid inputs return
+422. A stale selection returns 409 without a partial deduction. Unconfirmed
+matches expire on restart. Run another search after a 404. Replaying a
+confirmed match ID returns the original receipt without deducting again.
 
 ### Python Example
 
@@ -249,18 +229,13 @@ print(two_pointer(data, 1500, trace=True))
 # Same pair after 5 comparisons
 ```
 
-### Algorithm Complexity
+## Scope and future work
 
-| Operation | Time Complexity | Space Complexity |
-|---|---|---|
-| Sorting | O(n log n) | Depends on implementation |
-| Brute-Force Search | O(n²) | O(1) Auxiliary Space |
-| Two-Pointer Search | O(n) | O(1) Auxiliary Space |
-
-Run the slow 500,000-item miss separately with
-` .venv\Scripts\python.exe -m pytest backend/tests/large_miss.py -q `.
-This verifies counts only. See the [measured results](benchmarks/results/means.csv)
-or run the report command in the [benchmark guide](benchmarks/README.md) to generate the HTML report.
+The simulation does not issue vouchers, identify beneficiaries, process
+payments or rank household needs. Replay protection is tied to a confirmed
+match ID. A new search with the same amount is allowed. A future programme
+could explore variable bundle sizes through a separately benchmarked
+bounded subset-sum algorithm with explicit quantity limits.
 
 ## Verification
 
@@ -270,3 +245,10 @@ npm --prefix frontend run build
 ```
 
 Backend tests use temporary databases to avoid modifying the existing application data. The frontend build generates production files inside frontend/dist. Production hosting requires an equivalent /api reverse proxy to forward frontend API requests to the backend.
+
+The [algorithm tests](backend/tests/test_algorithms.py) cover ordered matches,
+duplicate prices and edge cases. [API tests](backend/tests/test_api.py) cover
+stock changes and replay. [Import tests](backend/tests/test_benchmark_import.py)
+cover read-only evidence, repairs and repeated startups. The slow 500,000-item
+comparison check runs separately with
+`python -m pytest backend/tests/large_miss.py -q` in the virtual environment.
