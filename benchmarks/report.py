@@ -128,11 +128,17 @@ def summarise(records):
     return summary
 
 
+def trial_values(r):
+    pair = json.dumps([r["left_id"], r["right_id"]]) if r["found"] else None
+    return (r["seed"], r["size"], r["scenario"], r["target"], r["method"], r["run"],
+            r["elapsed_ms"], r["comparisons"], None if r["peak_mb"] == "NA" else float(r["peak_mb"]),
+            pair, r["total"] or None, r["agreement"])
+
+
 def publish(path, records, environment):
     database.initialise(path)
     with closing(database.connect(path)) as db, db:
         for r in records:
-            pair = json.dumps([r["left_id"], r["right_id"]]) if r["found"] else None
             saved = db.execute("""
                 INSERT INTO benchmark_runs
                 (seed,size,scenario,target,method,run_number,elapsed_ms,comparisons,
@@ -143,15 +149,13 @@ def publish(path, records, environment):
                   peak_mb=excluded.peak_mb, pair_ids=excluded.pair_ids,
                   total=excluded.total, agreement=excluded.agreement
                 RETURNING id
-            """, (r["seed"], r["size"], r["scenario"], r["target"], r["method"], r["run"],
-                  r["elapsed_ms"], r["comparisons"], None if r["peak_mb"] == "NA" else float(r["peak_mb"]),
-                  pair, r["total"] or None, r["agreement"], environment)).fetchone()
+            """, (*trial_values(r), environment)).fetchone()
             if "python_peak_bytes" in r:
                 db.execute("INSERT OR REPLACE INTO python_peaks VALUES (?,?)",
                            (saved["id"], r["python_peak_bytes"]))
 
 
-def report(root=ROOT, path=DB):
+def load_evidence(root):
     records = read_records(root / "raw.csv")
     timings = read_records(root / "timings.csv")
     if len(timings) != len(records) or any(
@@ -159,9 +163,37 @@ def report(root=ROOT, path=DB):
         for timing, profile in zip(timings, records)
     ):
         raise ValueError("Timed and profiled trials do not correspond")
-    check(records)
     attach_memory(root, records)
     attach_native(root, records)
+    metadata = json.loads((root / "environment.json").read_text())
+    return records, metadata
+
+
+def import_bundle(root, path):
+    """Read bundled evidence only. Leave other experiment batches untouched."""
+    records, metadata = load_evidence(root)
+    environment = metadata["started"]
+    if len(records) != len(SIZES) * 2 * 5 * len(METHODS) or any(
+            "stack_bytes" not in r or "python_peak_bytes" not in r for r in records):
+        raise ValueError("Missing bundled trials or memory profiles")
+    # Avoid reconstructing the large validation datasets on unchanged restarts.
+    with closing(database.connect(path)) as db:
+        saved = {tuple(r) for r in db.execute("""
+            SELECT seed,size,scenario,target,method,run_number,elapsed_ms,comparisons,
+                   peak_mb,pair_ids,total,agreement,peak_bytes
+            FROM benchmark_runs LEFT JOIN python_peaks ON run_id=id
+            WHERE environment=?
+        """, (environment,))}
+    expected = {(*trial_values(r), r["python_peak_bytes"]) for r in records}
+    if len(expected) == len(records) and expected <= saved:
+        return
+    check(records)
+    publish(path, records, environment)
+
+
+def report(root=ROOT, path=DB):
+    records, metadata = load_evidence(root)
+    check(records)
     summary = summarise(records)
     with (root / "trials.csv").open("w", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=records[0])
@@ -173,7 +205,6 @@ def report(root=ROOT, path=DB):
         writer.writerows(summary)
     for metric in ("comparisons", "ms"):
         (root / f"{metric}.svg").write_text(chart(summary, metric), encoding="utf8")
-    metadata = json.loads((root / "environment.json").read_text())
     (root / "report.html").write_text(page(summary, metadata), encoding="utf8")
     environment = metadata["started"]
     publish(path, records, environment)

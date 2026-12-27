@@ -1,4 +1,7 @@
-from contextlib import asynccontextmanager, closing
+import csv
+import logging
+import sqlite3
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
 from uuid import uuid4
@@ -94,13 +97,13 @@ def create_app(path: Path, benchmark_results: Path | None = None):
     async def lifespan(app: FastAPI):
         database.initialise(path)
         if benchmark_results is not None:
-            with closing(database.connect(path)) as db:
-                has_results = db.execute("SELECT EXISTS(SELECT 1 FROM benchmark_runs)").fetchone()[0]
-            if not has_results and (benchmark_results / "raw.csv").is_file():
-                # Validate and publish the bundled evidence batch for fresh installs.
-                from benchmarks.report import report
+            from benchmarks.report import import_bundle
 
-                report(benchmark_results, path)
+            try:
+                import_bundle(benchmark_results, path)
+            except (OSError, csv.Error, ValueError, TypeError, KeyError, IndexError,
+                    OverflowError, sqlite3.Error) as exc:
+                logging.getLogger(__name__).warning("Skipping bundled benchmarks: %s", exc)
         yield
         pending.clear()
 
