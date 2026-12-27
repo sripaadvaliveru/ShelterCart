@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   Art,
   Cards,
@@ -11,6 +11,7 @@ import {
   shortId,
   Slip,
   useLoad,
+  useNarrow,
   usePages,
 } from './shared'
 import type { Item, Receipt } from './shared'
@@ -27,7 +28,11 @@ function EmergencyFilter({ value, change }: { value: string; change: (v: string)
 }
 export function Inventory() {
   const { data = [], notice } = useLoad<Item[]>('inventory')
-  const [grid, setGrid] = useState(false)
+  const compact = useNarrow('(max-width: 1150px)')
+  const narrow = useNarrow()
+  const [choice, setGrid] = useState<boolean>()
+  const grid = choice ?? compact
+  const [expanded, expand] = useState(false)
   const [query, search] = useState('')
   const [emergency, choose] = useState('')
   const [filters, filter] = useState<string[]>([])
@@ -36,6 +41,14 @@ export function Inventory() {
   const [range, setRange] = useState('0-')
   const [min, max] = range.split('-').map(Number)
   const [sort, setSort] = useState('Price ↑')
+  const filterCount = [
+    emergency,
+    filters.length,
+    kitsOnly,
+    range !== '0-',
+    availability !== 'All stock',
+    sort !== 'Price ↑',
+  ].filter(Boolean).length
   const items = data.filter(
     (i) =>
       (!kitsOnly || i.contents.length > 0) &&
@@ -63,7 +76,7 @@ export function Inventory() {
   )
   return (
     <div className="stack roomy">
-      <div className="toolbar row">
+      <div className="toolbar row inventoryTools">
         <input
           type="search"
           aria-label="Search supplies"
@@ -71,32 +84,45 @@ export function Inventory() {
           value={query}
           onChange={(e) => search(e.target.value)}
         />
-        <EmergencyFilter value={emergency} change={choose} />
-        <Categories items={data} values={filters} onChange={filter} />
-        <button aria-pressed={kitsOnly} onClick={() => setKits(!kitsOnly)}>
-          Kits only
-        </button>
-        <select aria-label="Price range" value={range} onChange={(e) => setRange(e.target.value)}>
-          <option value="0-">All prices</option>
-          <option value="0-100">Up to ₹100</option>
-          <option value="101-500">₹101 – ₹500</option>
-          <option value="501-1000">₹501 – ₹1,000</option>
-          <option value="1001-">Over ₹1,000</option>
-        </select>
-        <select
-          aria-label="Stock availability"
-          value={availability}
-          onChange={(e) => setAvailability(e.target.value)}
-        >
-          {['All stock', 'In stock', 'Low stock', 'Out of stock'].map((o) => (
-            <option key={o}>{o}</option>
-          ))}
-        </select>
-        <select aria-label="Sort supplies" value={sort} onChange={(e) => setSort(e.target.value)}>
-          {['Price ↑', 'Price ↓', 'Name', 'Lowest stock'].map((o) => (
-            <option key={o}>{o}</option>
-          ))}
-        </select>
+        {narrow && (
+          <button
+            className="filterToggle"
+            aria-expanded={expanded}
+            aria-controls="stockFilters"
+            onClick={() => expand(!expanded)}
+          >
+            <Icon name="Filter" /> {expanded ? 'Hide filters' : 'Filters & sort'}
+            {filterCount ? ' (' + filterCount + ')' : ''}
+          </button>
+        )}
+        <div id="stockFilters" hidden={narrow && !expanded}>
+          <EmergencyFilter value={emergency} change={choose} />
+          <Categories items={data} values={filters} onChange={filter} />
+          <button aria-pressed={kitsOnly} onClick={() => setKits(!kitsOnly)}>
+            Kits only
+          </button>
+          <select aria-label="Price range" value={range} onChange={(e) => setRange(e.target.value)}>
+            <option value="0-">All prices</option>
+            <option value="0-100">Up to ₹100</option>
+            <option value="101-500">₹101 – ₹500</option>
+            <option value="501-1000">₹501 – ₹1,000</option>
+            <option value="1001-">Over ₹1,000</option>
+          </select>
+          <select
+            aria-label="Stock availability"
+            value={availability}
+            onChange={(e) => setAvailability(e.target.value)}
+          >
+            {['All stock', 'In stock', 'Low stock', 'Out of stock'].map((o) => (
+              <option key={o}>{o}</option>
+            ))}
+          </select>
+          <select aria-label="Sort supplies" value={sort} onChange={(e) => setSort(e.target.value)}>
+            {['Price ↑', 'Price ↓', 'Name', 'Lowest stock'].map((o) => (
+              <option key={o}>{o}</option>
+            ))}
+          </select>
+        </div>
         <button aria-pressed={!grid} onClick={() => setGrid(false)}>
           Table view
         </button>
@@ -109,7 +135,7 @@ export function Inventory() {
         (!items.length ? (
           <p>No supplies match your filters.</p>
         ) : grid ? (
-          <Cards items={visible} />
+          <Cards items={visible} inventory />
         ) : (
           <div className="panel scroll" tabIndex={0}>
             <table>
@@ -193,7 +219,11 @@ export function Redemptions() {
       (!date || new Date(r.redeemedAt).toLocaleDateString('sv-SE') === date) &&
       (shortId(r.matchId) + ' ' + r.matchId).toLowerCase().includes(query.trim().toLowerCase()),
   )
-  const active = receipts.find((r) => r.matchId === id) ?? receipts[0]
+  const narrow = useNarrow()
+  const detail = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLHeadingElement>(null)
+  const { visible, pager } = usePages(receipts, JSON.stringify([query, emergency, date]), 5)
+  const active = visible.find((r) => r.matchId === id) ?? visible[0]
   return (
     <div className="stack roomy">
       <div className="toolbar row">
@@ -218,20 +248,47 @@ export function Redemptions() {
         ) : (
           <div className="split">
             <div className="panel stack">
-              <h2>Recent receipts</h2>
-              {receipts.map((r) => (
+              <h2 tabIndex={-1} ref={list}>
+                Recent receipts
+              </h2>
+              {pager}
+              {visible.map((r) => (
                 <button
                   key={r.matchId}
                   aria-pressed={active === r}
                   className="receiptButton"
-                  onClick={() => select(r.matchId)}
+                  onClick={() => {
+                    select(r.matchId)
+                    if (narrow)
+                      requestAnimationFrame(() => {
+                        detail.current?.focus({ preventScroll: true })
+                        detail.current?.scrollIntoView({ block: 'start' })
+                      })
+                  }}
                 >
                   <ReceiptRow r={r} />
                 </button>
               ))}
             </div>
-            <div className="panel ticket">
+            <div
+              className="panel ticket"
+              tabIndex={-1}
+              ref={detail}
+              role="region"
+              aria-label={'Receipt ' + shortId(active.matchId)}
+            >
               <Slip receipt={active} />
+              {narrow && (
+                <button
+                  className="quiet"
+                  onClick={() => {
+                    list.current?.focus({ preventScroll: true })
+                    list.current?.scrollIntoView({ block: 'start' })
+                  }}
+                >
+                  ↑ Back to receipts
+                </button>
+              )}
             </div>
           </div>
         ))}
@@ -247,7 +304,7 @@ export function Overview() {
   const lowest = [...items].sort((a, b) => a.quantity - b.quantity).slice(0, 6)
   const max = lowest.reduce((n, i) => Math.max(n, i.quantity), 1)
   return (
-    <div className="stack roomy">
+    <div className="stack roomy overview">
       <div className="camp">
         <h2>Shelter desk</h2>
         <a className="btn primary" href="#voucher">

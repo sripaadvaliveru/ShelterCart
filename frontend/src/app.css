@@ -312,6 +312,17 @@ summary::-webkit-details-marker {
 .supply :is(h2, h3) {
   margin: 2px 0;
 }
+.supply .status {
+  margin-top: 6px;
+  padding: 4px 7px;
+  font-size: 0.82rem;
+}
+#stockFilters:not([hidden]) {
+  display: contents;
+}
+.filterToggle {
+  grid-column: 1/-1;
+}
 .supply strong {
   font-size: clamp(1rem, 1.66vw, 1.5rem);
   margin-top: 4px;
@@ -556,6 +567,29 @@ th.naive {
   text-align: left;
   margin-bottom: 16px;
 }
+@media (min-width: 961px) and (max-height: 820px) {
+  .overview {
+    --gap: 12px;
+  }
+  .overview .camp {
+    padding: 2% 4%;
+    background-position: right 65%;
+  }
+  .overview .camp h2 {
+    font-size: 2.6rem;
+  }
+  .overview .panel {
+    padding: 12px 16px;
+    gap: 6px;
+  }
+  .overview .stock {
+    grid-template-columns: 40px 1.3fr 1fr 24px;
+    font-size: 0.93rem;
+  }
+  .overview .stats strong {
+    font-size: 1.5rem;
+  }
+}
 @media (max-width: 1150px) {
   .columns {
     grid-template-columns: 1fr;
@@ -632,6 +666,24 @@ th.naive {
   }
 }
 @media (max-width: 760px) {
+  .sc .inventoryTools input[type='search'] {
+    min-width: 0;
+    width: 100%;
+  }
+  .inventoryTools .categories {
+    grid-column: 1/-1;
+  }
+  .inventoryTools button,
+  .inventoryTools select {
+    width: 100%;
+    min-width: 0;
+  }
+  .inventoryTools button {
+    padding-inline: 6px;
+  }
+  .inventoryTools #stockFilters button {
+    grid-column: 1/-1;
+  }
   .split {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -248,7 +248,16 @@ export function Kit({ item }: { item: Product }) {
     </details>
   )
 }
-export function Cards({ items, selected = [] }: { items: Product[]; selected?: Product[] }) {
+export function Cards({
+  items,
+  selected = [],
+  inventory = false,
+}: {
+  items: Product[]
+  selected?: Product[]
+  inventory?: boolean
+}) {
+  const Heading = inventory ? 'h2' : 'h3'
   return (
     <div className="catalogue">
       {items.map((item) => {
@@ -258,11 +267,18 @@ export function Cards({ items, selected = [] }: { items: Product[]; selected?: P
             <code>{item.id}</code>
             {active && <span className="sr-only">Matched</span>}
             <Art item={item} />
-            <h3>{item.name}</h3>
+            <Heading>{item.name}</Heading>
             <small>
               {item.category} · {item.quantity} in stock
             </small>
             <strong>{money(item.price)}</strong>
+            {inventory && (
+              <span
+                className={'status ' + (!item.quantity ? 'error' : item.quantity <= 5 ? 'warning' : '')}
+              >
+                {!item.quantity ? 'Out of stock' : item.quantity <= 5 ? 'Low stock' : 'Available'}
+              </span>
+            )}
             <Kit item={item} />
           </article>
         )
