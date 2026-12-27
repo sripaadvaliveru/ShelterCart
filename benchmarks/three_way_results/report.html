@@ -1,0 +1,185 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ShelterCart | Frequency index experiment</title>
+    <style>
+    body{max-width:1200px;margin:auto;padding:4%;background:#f8f7f3;color:#182f29;font:16px/1.5 system-ui}
+    h1,h2{font-family:Georgia,serif;color:#174d3e}h1{font-size:clamp(30px,4vw,54px);margin:.3em 0}
+    p{max-width:85ch}section{overflow:auto;margin:1.5em 0}svg{display:block;width:100%;height:auto;min-width:800px}
+    table{background:white;border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+    th,td{padding:10px;border-bottom:1px solid #dceae1;white-space:nowrap;text-align:right}
+    th{background:#dceae1}td:nth-child(2){text-align:left}tr.frequency{color:#5044ae;font-weight:600}
+    @media print{body{font-size:11px}svg{min-width:0}section{break-inside:avoid}th,td{padding:4px}}
+    </style><body><b>SHELTERCART &nbsp; / &nbsp; ALGORITHM LAB</b>
+    <h1>Does grouping equal prices help?</h1>
+    <p>150 timed searches on the same sorted inputs. Each row averages five trials.
+    All three methods returned the same ordered IDs or agreed there was no match.
+    Indexed searches scan occupied prices. The first query includes index construction.</p><section><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 600" width="1280" height="600"><title>ShelterCart | Mean pair comparisons</title><rect width="1280" height="600" fill="#f8f7f3"/><g font-family="Segoe UI, sans-serif" font-size="15" fill="#202823"><text x="42" y="38" text-anchor="start" font-weight="700" fill="#174d3e">SHELTERCART   /   ALGORITHM LAB</text><text x="40" y="85" text-anchor="start" font-family="Georgia,serif" font-size="36" font-weight="bold">Mean pair comparisons</text><path d="M760 58l9 9 -9 9 -9 -9z" fill="#a53d28"/><text x="778" y="73" text-anchor="start" font-weight="600">Brute Force</text><circle cx="920" cy="67" r="4.5" fill="#174d3e" stroke="white"/><text x="938" y="73" text-anchor="start" font-weight="600">Two-Pointer</text><path d="M1080 60l6 12h-12z" fill="#5044ae" stroke="white"/><text x="1098" y="73" text-anchor="start" font-weight="600">Indexed</text><rect x="30" y="115" width="600" height="425" fill="white" rx="14"/><text x="58" y="156" text-anchor="start" font-size="23" font-weight="600">Valid pair</text><text x="106" y="480.0" text-anchor="end" >100</text><path d="M118 475.0h464" stroke="#dceae1"/><text x="106" y="451.5" text-anchor="end" >1k</text><path d="M118 446.5h464" stroke="#dceae1"/><text x="106" y="423.0" text-anchor="end" >10k</text><path d="M118 418.0h464" stroke="#dceae1"/><text x="106" y="394.5" text-anchor="end" >100k</text><path d="M118 389.5h464" stroke="#dceae1"/><text x="106" y="366.0" text-anchor="end" >1M</text><path d="M118 361.0h464" stroke="#dceae1"/><text x="106" y="337.5" text-anchor="end" >10M</text><path d="M118 332.5h464" stroke="#dceae1"/><text x="106" y="309.0" text-anchor="end" >100M</text><path d="M118 304.0h464" stroke="#dceae1"/><text x="106" y="280.5" text-anchor="end" >1B</text><path d="M118 275.5h464" stroke="#dceae1"/><text x="106" y="252.0" text-anchor="end" >10B</text><path d="M118 247.0h464" stroke="#dceae1"/><text x="106" y="223.5" text-anchor="end" >100B</text><path d="M118 218.5h464" stroke="#dceae1"/><text x="106" y="195.0" text-anchor="end" >1T</text><path d="M118 190.0h464" stroke="#dceae1"/><text x="118.0" y="502" text-anchor="middle" >1k</text><text x="289.92" y="502" text-anchor="middle" >10k</text><text x="410.08" y="502" text-anchor="middle" >50k</text><text x="461.83" y="502" text-anchor="middle" >100k</text><text x="582.0" y="502" text-anchor="middle" >500k</text><text x="350" y="527" text-anchor="middle" >Products</text><polyline points="118.0,375.44 289.92,448.73 410.08,279.21 461.83,256.82 582.0,376.19" fill="none" stroke="#a53d28" stroke-width="3"/><g><title>Brute Force · 1,000 products · 311,310 comparisons</title><path d="M118.0 366.44l9 9 -9 9 -9 -9z" fill="#a53d28"/></g><g><title>Brute Force · 10,000 products · 835 comparisons</title><path d="M289.92 439.73l9 9 -9 9 -9 -9z" fill="#a53d28"/></g><g><title>Brute Force · 50,000 products · 741,090,248 comparisons</title><path d="M410.08 270.21l9 9 -9 9 -9 -9z" fill="#a53d28"/></g><g><title>Brute Force · 100,000 products · 4,522,622,248 comparisons</title><path d="M461.83 247.82l9 9 -9 9 -9 -9z" fill="#a53d28"/></g><g><title>Brute Force · 500,000 products · 293,014 comparisons</title><path d="M582.0 367.19l9 9 -9 9 -9 -9z" fill="#a53d28"/></g><polyline points="118.0,458.25 289.92,448.73 410.08,410.66 461.83,394.07 582.0,376.19" fill="none" stroke="#174d3e" stroke-width="3"/><g><title>Two-Pointer · 1,000 products · 387 comparisons</title><circle cx="118.0" cy="458.25" r="4.5" fill="#174d3e" stroke="white"/></g><g><title>Two-Pointer · 10,000 products · 835 comparisons</title><circle cx="289.92" cy="448.73" r="4.5" fill="#174d3e" stroke="white"/></g><g><title>Two-Pointer · 50,000 products · 18,098 comparisons</title><circle cx="410.08" cy="410.66" r="4.5" fill="#174d3e" stroke="white"/></g><g><title>Two-Pointer · 100,000 products · 69,103 comparisons</title><circle cx="461.83" cy="394.07" r="4.5" fill="#174d3e" stroke="white"/></g><g><title>Two-Pointer · 500,000 products · 293,014 comparisons</title><circle cx="582.0" cy="376.19" r="4.5" fill="#174d3e" stroke="white"/></g><polyline points="118.0,459.25 289.92,459.28 410.08,439.12 461.83,431.15 582.0,433.19" fill="none" stroke="#5044ae" stroke-width="3"/><g><title>Indexed · 1,000 products · 357 comparisons</title><path d="M118.0 452.25l6 12h-12z" fill="#5044ae" stroke="white"/></g><g><title>Indexed · 10,000 products · 356 comparisons</title><path d="M289.92 452.28l6 12h-12z" fill="#5044ae" stroke="white"/></g><g><title>Indexed · 50,000 products · 1,815 comparisons</title><path d="M410.08 432.12l6 12h-12z" fill="#5044ae" stroke="white"/></g><g><title>Indexed · 100,000 products · 3,457 comparisons</title><path d="M461.83 424.15l6 12h-12z" fill="#5044ae" stroke="white"/></g><g><title>Indexed · 500,000 products · 2,931 comparisons</title><path d="M582.0 426.19l6 12h-12z" fill="#5044ae" stroke="white"/></g><rect x="650" y="115" width="600" height="425" fill="white" rx="14"/><text x="678" y="156" text-anchor="start" font-size="23" font-weight="600">No pair</text><text x="726" y="480.0" text-anchor="end" >100</text><path d="M738 475.0h464" stroke="#dceae1"/><text x="726" y="451.5" text-anchor="end" >1k</text><path d="M738 446.5h464" stroke="#dceae1"/><text x="726" y="423.0" text-anchor="end" >10k</text><path d="M738 418.0h464" stroke="#dceae1"/><text x="726" y="394.5" text-anchor="end" >100k</text><path d="M738 389.5h464" stroke="#dceae1"/><text x="726" y="366.0" text-anchor="end" >1M</text><path d="M738 361.0h464" stroke="#dceae1"/><text x="726" y="337.5" text-anchor="end" >10M</text><path d="M738 332.5h464" stroke="#dceae1"/><text x="726" y="309.0" text-anchor="end" >100M</text><path d="M738 304.0h464" stroke="#dceae1"/><text x="726" y="280.5" text-anchor="end" >1B</text><path d="M738 275.5h464" stroke="#dceae1"/><text x="726" y="252.0" text-anchor="end" >10B</text><path d="M738 247.0h464" stroke="#dceae1"/><text x="726" y="223.5" text-anchor="end" >100B</text><path d="M738 218.5h464" stroke="#dceae1"/><text x="726" y="195.0" text-anchor="end" >1T</text><path d="M738 190.0h464" stroke="#dceae1"/><text x="738.0" y="502" text-anchor="middle" >1k</text><text x="909.92" y="502" text-anchor="middle" >10k</text><text x="1030.08" y="502" text-anchor="middle" >50k</text><text x="1081.83" y="502" text-anchor="middle" >100k</text><text x="1202.0" y="502" text-anchor="middle" >500k</text><text x="970" y="527" text-anchor="middle" >Products</text><polyline points="738.0,369.59 909.92,312.58 1030.08,272.74 1081.83,255.58 1202.0,215.74" fill="none" stroke="#a53d28" stroke-width="3"/><g><title>Brute Force · 1,000 products · 499,500 comparisons</title><path d="M738.0 360.59l9 9 -9 9 -9 -9z" fill="#a53d28"/></g><g><title>Brute Force · 10,000 products · 49,995,000 comparisons</title><path d="M909.92 303.58l9 9 -9 9 -9 -9z" fill="#a53d28"/></g><g><title>Brute Force · 50,000 products · 1,249,975,000 comparisons</title><path d="M1030.08 263.74l9 9 -9 9 -9 -9z" fill="#a53d28"/></g><g><title>Brute Force · 100,000 products · 4,999,950,000 comparisons</title><path d="M1081.83 246.58l9 9 -9 9 -9 -9z" fill="#a53d28"/></g><g><title>Brute Force · 500,000 products · 124,999,750,000 comparisons</title><path d="M1202.0 206.74l9 9 -9 9 -9 -9z" fill="#a53d28"/></g><polyline points="738.0,446.51 909.92,418.0 1030.08,398.08 1081.83,389.5 1202.0,369.58" fill="none" stroke="#174d3e" stroke-width="3"/><g><title>Two-Pointer · 1,000 products · 999 comparisons</title><circle cx="738.0" cy="446.51" r="4.5" fill="#174d3e" stroke="white"/></g><g><title>Two-Pointer · 10,000 products · 9,999 comparisons</title><circle cx="909.92" cy="418.0" r="4.5" fill="#174d3e" stroke="white"/></g><g><title>Two-Pointer · 50,000 products · 49,999 comparisons</title><circle cx="1030.08" cy="398.08" r="4.5" fill="#174d3e" stroke="white"/></g><g><title>Two-Pointer · 100,000 products · 99,999 comparisons</title><circle cx="1081.83" cy="389.5" r="4.5" fill="#174d3e" stroke="white"/></g><g><title>Two-Pointer · 500,000 products · 499,999 comparisons</title><circle cx="1202.0" cy="369.58" r="4.5" fill="#174d3e" stroke="white"/></g><polyline points="738.0,447.61 909.92,428.37 1030.08,426.59 1081.83,426.59 1202.0,426.59" fill="none" stroke="#5044ae" stroke-width="3"/><g><title>Indexed · 1,000 products · 914 comparisons</title><path d="M738.0 440.61l6 12h-12z" fill="#5044ae" stroke="white"/></g><g><title>Indexed · 10,000 products · 4,325 comparisons</title><path d="M909.92 421.37l6 12h-12z" fill="#5044ae" stroke="white"/></g><g><title>Indexed · 50,000 products · 4,996 comparisons</title><path d="M1030.08 419.59l6 12h-12z" fill="#5044ae" stroke="white"/></g><g><title>Indexed · 100,000 products · 4,996 comparisons</title><path d="M1081.83 419.59l6 12h-12z" fill="#5044ae" stroke="white"/></g><g><title>Indexed · 500,000 products · 4,996 comparisons</title><path d="M1202.0 419.59l6 12h-12z" fill="#5044ae" stroke="white"/></g><text x="42" y="578" text-anchor="start" >Five trials per point   ·   Both axes logarithmic   ·   Search only, excluding sorting and compilation</text></g></svg></section><section><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 600" width="1280" height="600"><title>ShelterCart | Mean execution time (ms)</title><rect width="1280" height="600" fill="#f8f7f3"/><g font-family="Segoe UI, sans-serif" font-size="15" fill="#202823"><text x="42" y="38" text-anchor="start" font-weight="700" fill="#174d3e">SHELTERCART   /   ALGORITHM LAB</text><text x="40" y="85" text-anchor="start" font-family="Georgia,serif" font-size="36" font-weight="bold">Mean execution time (ms)</text><path d="M760 58l9 9 -9 9 -9 -9z" fill="#a53d28"/><text x="778" y="73" text-anchor="start" font-weight="600">Brute Force</text><circle cx="920" cy="67" r="4.5" fill="#174d3e" stroke="white"/><text x="938" y="73" text-anchor="start" font-weight="600">Two-Pointer</text><path d="M1080 60l6 12h-12z" fill="#5044ae" stroke="white"/><text x="1098" y="73" text-anchor="start" font-weight="600">Indexed</text><rect x="30" y="115" width="600" height="425" fill="white" rx="14"/><text x="58" y="156" text-anchor="start" font-size="23" font-weight="600">Valid pair</text><text x="106" y="480.0" text-anchor="end" >0.001</text><path d="M118 475.0h464" stroke="#dceae1"/><text x="106" y="448.33" text-anchor="end" >0.01</text><path d="M118 443.33h464" stroke="#dceae1"/><text x="106" y="416.67" text-anchor="end" >0.1</text><path d="M118 411.67h464" stroke="#dceae1"/><text x="106" y="385.0" text-anchor="end" >1</text><path d="M118 380.0h464" stroke="#dceae1"/><text x="106" y="353.33" text-anchor="end" >10</text><path d="M118 348.33h464" stroke="#dceae1"/><text x="106" y="321.67" text-anchor="end" >100</text><path d="M118 316.67h464" stroke="#dceae1"/><text x="106" y="290.0" text-anchor="end" >1k</text><path d="M118 285.0h464" stroke="#dceae1"/><text x="106" y="258.33000000000004" text-anchor="end" >10k</text><path d="M118 253.33h464" stroke="#dceae1"/><text x="106" y="226.67" text-anchor="end" >100k</text><path d="M118 221.67h464" stroke="#dceae1"/><text x="106" y="195.0" text-anchor="end" >1M</text><path d="M118 190.0h464" stroke="#dceae1"/><text x="118.0" y="502" text-anchor="middle" >1k</text><text x="289.92" y="502" text-anchor="middle" >10k</text><text x="410.08" y="502" text-anchor="middle" >50k</text><text x="461.83" y="502" text-anchor="middle" >100k</text><text x="582.0" y="502" text-anchor="middle" >500k</text><text x="350" y="527" text-anchor="middle" >Products</text><polyline points="118.0,392.28 289.92,409.88 410.08,281.86 461.83,257.02 582.0,385.8" fill="none" stroke="#a53d28" stroke-width="3"/><g><title>Brute Force · 1,000 products · 0.409540 ms</title><path d="M118.0 383.28l9 9 -9 9 -9 -9z" fill="#a53d28"/></g><g><title>Brute Force · 10,000 products · 0.113860 ms</title><path d="M289.92 400.88l9 9 -9 9 -9 -9z" fill="#a53d28"/></g><g><title>Brute Force · 50,000 products · 1,256.376060 ms</title><path d="M410.08 272.86l9 9 -9 9 -9 -9z" fill="#a53d28"/></g><g><title>Brute Force · 100,000 products · 7,650.437440 ms</title><path d="M461.83 248.01999999999998l9 9 -9 9 -9 -9z" fill="#a53d28"/></g><g><title>Brute Force · 500,000 products · 0.655960 ms</title><path d="M582.0 376.8l9 9 -9 9 -9 -9z" fill="#a53d28"/></g><polyline points="118.0,444.54 289.92,448.2 410.08,409.26 461.83,391.78 582.0,370.97" fill="none" stroke="#174d3e" stroke-width="3"/><g><title>Two-Pointer · 1,000 products · 0.009160 ms</title><circle cx="118.0" cy="444.54" r="4.5" fill="#174d3e" stroke="white"/></g><g><title>Two-Pointer · 10,000 products · 0.007020 ms</title><circle cx="289.92" cy="448.2" r="4.5" fill="#174d3e" stroke="white"/></g><g><title>Two-Pointer · 50,000 products · 0.119120 ms</title><circle cx="410.08" cy="409.26" r="4.5" fill="#174d3e" stroke="white"/></g><g><title>Two-Pointer · 100,000 products · 0.424700 ms</title><circle cx="461.83" cy="391.78" r="4.5" fill="#174d3e" stroke="white"/></g><g><title>Two-Pointer · 500,000 products · 1.928720 ms</title><circle cx="582.0" cy="370.97" r="4.5" fill="#174d3e" stroke="white"/></g><polyline points="118.0,457.46 289.92,439.1 410.08,441.15 461.83,427.35 582.0,439.66" fill="none" stroke="#5044ae" stroke-width="3"/><g><title>Indexed · 1,000 products · 0.003580 ms</title><path d="M118.0 450.46l6 12h-12z" fill="#5044ae" stroke="white"/></g><g><title>Indexed · 10,000 products · 0.013600 ms</title><path d="M289.92 432.1l6 12h-12z" fill="#5044ae" stroke="white"/></g><g><title>Indexed · 50,000 products · 0.011720 ms</title><path d="M410.08 434.15l6 12h-12z" fill="#5044ae" stroke="white"/></g><g><title>Indexed · 100,000 products · 0.031960 ms</title><path d="M461.83 420.35l6 12h-12z" fill="#5044ae" stroke="white"/></g><g><title>Indexed · 500,000 products · 0.013060 ms</title><path d="M582.0 432.66l6 12h-12z" fill="#5044ae" stroke="white"/></g><rect x="650" y="115" width="600" height="425" fill="white" rx="14"/><text x="678" y="156" text-anchor="start" font-size="23" font-weight="600">No pair</text><text x="726" y="480.0" text-anchor="end" >0.001</text><path d="M738 475.0h464" stroke="#dceae1"/><text x="726" y="448.33" text-anchor="end" >0.01</text><path d="M738 443.33h464" stroke="#dceae1"/><text x="726" y="416.67" text-anchor="end" >0.1</text><path d="M738 411.67h464" stroke="#dceae1"/><text x="726" y="385.0" text-anchor="end" >1</text><path d="M738 380.0h464" stroke="#dceae1"/><text x="726" y="353.33" text-anchor="end" >10</text><path d="M738 348.33h464" stroke="#dceae1"/><text x="726" y="321.67" text-anchor="end" >100</text><path d="M738 316.67h464" stroke="#dceae1"/><text x="726" y="290.0" text-anchor="end" >1k</text><path d="M738 285.0h464" stroke="#dceae1"/><text x="726" y="258.33000000000004" text-anchor="end" >10k</text><path d="M738 253.33h464" stroke="#dceae1"/><text x="726" y="226.67" text-anchor="end" >100k</text><path d="M738 221.67h464" stroke="#dceae1"/><text x="726" y="195.0" text-anchor="end" >1M</text><path d="M738 190.0h464" stroke="#dceae1"/><text x="738.0" y="502" text-anchor="middle" >1k</text><text x="909.92" y="502" text-anchor="middle" >10k</text><text x="1030.08" y="502" text-anchor="middle" >50k</text><text x="1081.83" y="502" text-anchor="middle" >100k</text><text x="1202.0" y="502" text-anchor="middle" >500k</text><text x="970" y="527" text-anchor="middle" >Products</text><polyline points="738.0,381.31 909.92,319.17 1030.08,274.78 1081.83,255.22 1202.0,212.06" fill="none" stroke="#a53d28" stroke-width="3"/><g><title>Brute Force · 1,000 products · 0.909400 ms</title><path d="M738.0 372.31l9 9 -9 9 -9 -9z" fill="#a53d28"/></g><g><title>Brute Force · 10,000 products · 83.360980 ms</title><path d="M909.92 310.17l9 9 -9 9 -9 -9z" fill="#a53d28"/></g><g><title>Brute Force · 50,000 products · 2,101.841240 ms</title><path d="M1030.08 265.78l9 9 -9 9 -9 -9z" fill="#a53d28"/></g><g><title>Brute Force · 100,000 products · 8,720.397180 ms</title><path d="M1081.83 246.22l9 9 -9 9 -9 -9z" fill="#a53d28"/></g><g><title>Brute Force · 500,000 products · 201,107.982760 ms</title><path d="M1202.0 203.06l9 9 -9 9 -9 -9z" fill="#a53d28"/></g><polyline points="738.0,442.56 909.92,414.2 1030.08,395.29 1081.83,386.35 1202.0,350.92" fill="none" stroke="#174d3e" stroke-width="3"/><g><title>Two-Pointer · 1,000 products · 0.010580 ms</title><circle cx="738.0" cy="442.56" r="4.5" fill="#174d3e" stroke="white"/></g><g><title>Two-Pointer · 10,000 products · 0.083180 ms</title><circle cx="909.92" cy="414.2" r="4.5" fill="#174d3e" stroke="white"/></g><g><title>Two-Pointer · 50,000 products · 0.328880 ms</title><circle cx="1030.08" cy="395.29" r="4.5" fill="#174d3e" stroke="white"/></g><g><title>Two-Pointer · 100,000 products · 0.630300 ms</title><circle cx="1081.83" cy="386.35" r="4.5" fill="#174d3e" stroke="white"/></g><g><title>Two-Pointer · 500,000 products · 8.285040 ms</title><circle cx="1202.0" cy="350.92" r="4.5" fill="#174d3e" stroke="white"/></g><polyline points="738.0,431.8 909.92,428.46 1030.08,433.76 1081.83,427.28 1202.0,398.23" fill="none" stroke="#5044ae" stroke-width="3"/><g><title>Indexed · 1,000 products · 0.023140 ms</title><path d="M738.0 424.8l6 12h-12z" fill="#5044ae" stroke="white"/></g><g><title>Indexed · 10,000 products · 0.029480 ms</title><path d="M909.92 421.46l6 12h-12z" fill="#5044ae" stroke="white"/></g><g><title>Indexed · 50,000 products · 0.020060 ms</title><path d="M1030.08 426.76l6 12h-12z" fill="#5044ae" stroke="white"/></g><g><title>Indexed · 100,000 products · 0.032140 ms</title><path d="M1081.83 420.28l6 12h-12z" fill="#5044ae" stroke="white"/></g><g><title>Indexed · 500,000 products · 0.265660 ms</title><path d="M1202.0 391.23l6 12h-12z" fill="#5044ae" stroke="white"/></g><text x="42" y="578" text-anchor="start" >Five trials per point   ·   Both axes logarithmic   ·   Search only, excluding sorting and compilation</text></g></svg></section><p>The generator uses even prices, so at most 4,996 prices occur.
+    The full integer range allows 9,991. Hit costs depend on where the first
+    solution occurs. Short runs are sensitive to scheduling and cache state.
+    Search ranges in the table show the minimum and maximum of all five trials.</p><h2>Valid pair</h2><section><table><tr><th>Products</th><th>Method</th>
+          <th>Comparisons</th><th>Search ms</th><th>Range ms</th><th>Build ms</th><th>First query ms</th>
+          <th>Peak B</th><th>Index B</th><th>Time saved vs baseline</th></tr><tr class="naive"><td>1,000</td><td>Brute force</td>
+              <td>311,310</td><td>0.40954</td>
+              <td>0.35620–0.48440</td>
+              <td>0.00000</td><td>0.40954</td>
+              <td>64</td><td>0</td>
+              <td>0.00000%</td></tr><tr class="pointer"><td>1,000</td><td>Two pointers</td>
+              <td>387</td><td>0.00916</td>
+              <td>0.00450–0.01920</td>
+              <td>0.00000</td><td>0.00916</td>
+              <td>24</td><td>0</td>
+              <td>97.76334%</td></tr><tr class="frequency"><td>1,000</td><td>Indexed</td>
+              <td>357</td><td>0.00358</td>
+              <td>0.00210–0.00650</td>
+              <td>0.08018</td><td>0.09266</td>
+              <td>32</td><td>21,960</td>
+              <td>99.12585%</td></tr><tr class="naive"><td>10,000</td><td>Brute force</td>
+              <td>835</td><td>0.11386</td>
+              <td>0.00220–0.55470</td>
+              <td>0.00000</td><td>0.11386</td>
+              <td>64</td><td>0</td>
+              <td>0.00000%</td></tr><tr class="pointer"><td>10,000</td><td>Two pointers</td>
+              <td>835</td><td>0.00702</td>
+              <td>0.00510–0.01080</td>
+              <td>0.00000</td><td>0.00702</td>
+              <td>24</td><td>0</td>
+              <td>93.83453%</td></tr><tr class="frequency"><td>10,000</td><td>Indexed</td>
+              <td>356</td><td>0.01360</td>
+              <td>0.00150–0.06020</td>
+              <td>0.11268</td><td>0.11828</td>
+              <td>32</td><td>103,824</td>
+              <td>88.05551%</td></tr><tr class="naive"><td>50,000</td><td>Brute force</td>
+              <td>741,090,248</td><td>1,256.37606</td>
+              <td>1199.78680–1343.29720</td>
+              <td>0.00000</td><td>1,256.37606</td>
+              <td>64</td><td>0</td>
+              <td>0.00000%</td></tr><tr class="pointer"><td>50,000</td><td>Two pointers</td>
+              <td>18,098</td><td>0.11912</td>
+              <td>0.06770–0.15540</td>
+              <td>0.00000</td><td>0.11912</td>
+              <td>24</td><td>0</td>
+              <td>99.99052%</td></tr><tr class="frequency"><td>50,000</td><td>Indexed</td>
+              <td>1,815</td><td>0.01172</td>
+              <td>0.00540–0.01950</td>
+              <td>0.25370</td><td>0.26704</td>
+              <td>32</td><td>119,904</td>
+              <td>99.99907%</td></tr><tr class="naive"><td>100,000</td><td>Brute force</td>
+              <td>4,522,622,248</td><td>7,650.43744</td>
+              <td>7156.35140–8084.53530</td>
+              <td>0.00000</td><td>7,650.43744</td>
+              <td>64</td><td>0</td>
+              <td>0.00000%</td></tr><tr class="pointer"><td>100,000</td><td>Two pointers</td>
+              <td>69,103</td><td>0.42470</td>
+              <td>0.28030–0.70000</td>
+              <td>0.00000</td><td>0.42470</td>
+              <td>24</td><td>0</td>
+              <td>99.99445%</td></tr><tr class="frequency"><td>100,000</td><td>Indexed</td>
+              <td>3,457</td><td>0.03196</td>
+              <td>0.01180–0.09220</td>
+              <td>0.65266</td><td>0.67222</td>
+              <td>32</td><td>119,904</td>
+              <td>99.99958%</td></tr><tr class="naive"><td>500,000</td><td>Brute force</td>
+              <td>293,014</td><td>0.65596</td>
+              <td>0.61740–0.69540</td>
+              <td>0.00000</td><td>0.65596</td>
+              <td>64</td><td>0</td>
+              <td>0.00000%</td></tr><tr class="pointer"><td>500,000</td><td>Two pointers</td>
+              <td>293,014</td><td>1.92872</td>
+              <td>1.77360–2.27820</td>
+              <td>0.00000</td><td>1.92872</td>
+              <td>24</td><td>0</td>
+              <td>-194.03012%</td></tr><tr class="frequency"><td>500,000</td><td>Indexed</td>
+              <td>2,931</td><td>0.01306</td>
+              <td>0.01120–0.01760</td>
+              <td>2.24852</td><td>2.26952</td>
+              <td>32</td><td>119,904</td>
+              <td>98.00902%</td></tr></table></section><h2>No pair</h2><section><table><tr><th>Products</th><th>Method</th>
+          <th>Comparisons</th><th>Search ms</th><th>Range ms</th><th>Build ms</th><th>First query ms</th>
+          <th>Peak B</th><th>Index B</th><th>Time saved vs baseline</th></tr><tr class="naive"><td>1,000</td><td>Brute force</td>
+              <td>499,500</td><td>0.90940</td>
+              <td>0.66860–1.09200</td>
+              <td>0.00000</td><td>0.90940</td>
+              <td>64</td><td>0</td>
+              <td>0.00000%</td></tr><tr class="pointer"><td>1,000</td><td>Two pointers</td>
+              <td>999</td><td>0.01058</td>
+              <td>0.00660–0.01350</td>
+              <td>0.00000</td><td>0.01058</td>
+              <td>24</td><td>0</td>
+              <td>98.83660%</td></tr><tr class="frequency"><td>1,000</td><td>Indexed</td>
+              <td>914</td><td>0.02314</td>
+              <td>0.00560–0.07700</td>
+              <td>0.08690</td><td>0.10082</td>
+              <td>32</td><td>21,960</td>
+              <td>97.45547%</td></tr><tr class="naive"><td>10,000</td><td>Brute force</td>
+              <td>49,995,000</td><td>83.36098</td>
+              <td>77.51410–90.78020</td>
+              <td>0.00000</td><td>83.36098</td>
+              <td>64</td><td>0</td>
+              <td>0.00000%</td></tr><tr class="pointer"><td>10,000</td><td>Two pointers</td>
+              <td>9,999</td><td>0.08318</td>
+              <td>0.05040–0.11260</td>
+              <td>0.00000</td><td>0.08318</td>
+              <td>24</td><td>0</td>
+              <td>99.90022%</td></tr><tr class="frequency"><td>10,000</td><td>Indexed</td>
+              <td>4,325</td><td>0.02948</td>
+              <td>0.01250–0.06160</td>
+              <td>0.10220</td><td>0.12366</td>
+              <td>32</td><td>103,824</td>
+              <td>99.96464%</td></tr><tr class="naive"><td>50,000</td><td>Brute force</td>
+              <td>1,249,975,000</td><td>2,101.84124</td>
+              <td>2026.75260–2177.32630</td>
+              <td>0.00000</td><td>2,101.84124</td>
+              <td>64</td><td>0</td>
+              <td>0.00000%</td></tr><tr class="pointer"><td>50,000</td><td>Two pointers</td>
+              <td>49,999</td><td>0.32888</td>
+              <td>0.26600–0.52700</td>
+              <td>0.00000</td><td>0.32888</td>
+              <td>24</td><td>0</td>
+              <td>99.98435%</td></tr><tr class="frequency"><td>50,000</td><td>Indexed</td>
+              <td>4,996</td><td>0.02006</td>
+              <td>0.01350–0.02810</td>
+              <td>0.28336</td><td>0.30352</td>
+              <td>32</td><td>119,904</td>
+              <td>99.99905%</td></tr><tr class="naive"><td>100,000</td><td>Brute force</td>
+              <td>4,999,950,000</td><td>8,720.39718</td>
+              <td>8046.40220–9633.45790</td>
+              <td>0.00000</td><td>8,720.39718</td>
+              <td>64</td><td>0</td>
+              <td>0.00000%</td></tr><tr class="pointer"><td>100,000</td><td>Two pointers</td>
+              <td>99,999</td><td>0.63030</td>
+              <td>0.37970–0.91330</td>
+              <td>0.00000</td><td>0.63030</td>
+              <td>24</td><td>0</td>
+              <td>99.99277%</td></tr><tr class="frequency"><td>100,000</td><td>Indexed</td>
+              <td>4,996</td><td>0.03214</td>
+              <td>0.01250–0.07080</td>
+              <td>0.65302</td><td>0.68014</td>
+              <td>32</td><td>119,904</td>
+              <td>99.99963%</td></tr><tr class="naive"><td>500,000</td><td>Brute force</td>
+              <td>124,999,750,000</td><td>201,107.98276</td>
+              <td>127989.50820–231759.11130</td>
+              <td>0.00000</td><td>201,107.98276</td>
+              <td>64</td><td>0</td>
+              <td>0.00000%</td></tr><tr class="pointer"><td>500,000</td><td>Two pointers</td>
+              <td>499,999</td><td>8.28504</td>
+              <td>1.61670–25.25020</td>
+              <td>0.00000</td><td>8.28504</td>
+              <td>24</td><td>0</td>
+              <td>99.99588%</td></tr><tr class="frequency"><td>500,000</td><td>Indexed</td>
+              <td>4,996</td><td>0.26566</td>
+              <td>0.01480–0.65490</td>
+              <td>5.86852</td><td>5.93010</td>
+              <td>32</td><td>119,904</td>
+              <td>99.99987%</td></tr></table></section><h2>100 queries on unchanged stock</h2>
+    <p>Five batches of 50 hits and 50 misses. The last column adds the mean measured
+    build time to the mean indexed batch. Rebuild after changing stock or filters.</p>
+    <section><table><tr><th>Products</th><th>Pointer ms</th><th>Indexed ms</th>
+    <th>Estimated indexed + one build ms</th></tr><tr><td>1,000</td><td>0.59920</td>
+          <td>0.37608</td><td>0.45962</td></tr><tr><td>10,000</td><td>4.67088</td>
+          <td>1.09572</td><td>1.20316</td></tr><tr><td>50,000</td><td>20.04292</td>
+          <td>0.91910</td><td>1.18763</td></tr><tr><td>100,000</td><td>39.17680</td>
+          <td>0.93192</td><td>1.58476</td></tr><tr><td>500,000</td><td>163.80756</td>
+          <td>0.88406</td><td>4.94258</td></tr></table></section><p>Peak covers the native search frame. All native leaf replays
+    allocated zero extra heap. Index bytes cover the retained array payload. Construction also
+    uses a temporary 79,928-byte count array. Sorting, input storage, runtime and compiler
+    overhead are excluded. Negative savings indicate a slower search.</p><small>13th Gen Intel(R) Core(TM) i3-1315U · 2026-12-27T17:26:11.808574+00:00</small></body></html>

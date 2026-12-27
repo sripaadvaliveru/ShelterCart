@@ -1,5 +1,9 @@
 # ShelterCart
 
+**Experimental branch** · [Frequency array and two pointers](benchmarks/three_way.md)
+adds a third independently tested search and a separate three-method study.
+The volunteer API and original two-method dashboard remain unchanged.
+
 ShelterCart is an academic simulation of a sponsored emergency relief programme.
 A volunteer selects an emergency and enters a voucher amount. ShelterCart finds
 two different in-stock supplies that cost exactly that amount. The volunteer
