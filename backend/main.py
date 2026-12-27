@@ -1,4 +1,4 @@
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, closing
 from pathlib import Path
 from typing import Annotated, Literal
 from uuid import uuid4
@@ -87,12 +87,20 @@ def search(path: Path, request: Search, *, trace=False):
                  remaining=0 if pair else None)
 
 
-def create_app(path: Path):
+def create_app(path: Path, benchmark_results: Path | None = None):
     pending: dict[str, tuple[Search, tuple[Supply, Supply]]] = {}
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         database.initialise(path)
+        if benchmark_results is not None:
+            with closing(database.connect(path)) as db:
+                has_results = db.execute("SELECT EXISTS(SELECT 1 FROM benchmark_runs)").fetchone()[0]
+            if not has_results and (benchmark_results / "raw.csv").is_file():
+                # Validate and publish the bundled evidence batch for fresh installs.
+                from benchmarks.report import report
+
+                report(benchmark_results, path)
         yield
         pending.clear()
 
@@ -153,4 +161,7 @@ def create_app(path: Path):
     return api
 
 
-app = create_app(Path(__file__).with_name("sheltercart.sqlite3"))
+app = create_app(
+    Path(__file__).with_name("sheltercart.sqlite3"),
+    Path(__file__).resolve().parent.parent / "benchmarks" / "results",
+)

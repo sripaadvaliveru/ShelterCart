@@ -128,13 +128,14 @@ From the project root in PowerShell, using Python 3.11 and Node 24:
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
 npm --prefix frontend ci
-.\.venv\Scripts\python.exe -m benchmarks.report
 .\.venv\Scripts\python.exe dev.py
 ```
 
 On later runs use only the last command. Open http://127.0.0.1:5173
 and http://127.0.0.1:8000/docs. Stop both with Ctrl+C. Vite updates the
 frontend automatically. Restart the launcher after changing Python files.
+The API imports the bundled verified benchmark results into a new or empty
+database during startup.
 
 ## Volunteer Demo
 
