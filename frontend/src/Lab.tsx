@@ -9,7 +9,7 @@ import {
   CartesianGrid,
   ResponsiveContainer,
 } from 'recharts'
-import { Art, money, noPair, useLoad } from './shared'
+import { Art, money, noPair, useLoad, useNarrow } from './shared'
 import type { Product, Query } from './shared'
 
 type Step = {
@@ -60,9 +60,22 @@ export function Visualiser({ query }: { query: Query }) {
           {query.categories.join(', ') || 'All categories'}
         </span>
         {!!step && (
-          <strong>
-            Step {index + 1} of {steps.length}
-          </strong>
+          <div className="stepMeter">
+            <strong>
+              Step {index + 1} of {steps.length}
+            </strong>
+            {steps.length <= 8 ? (
+              <div className="stepDots" aria-hidden="true">
+                {steps.map((_, i) => (
+                  <span key={i} className={i === index ? 'current' : i < index ? 'complete' : ''}>
+                    {i < index ? '✓' : i + 1}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <progress value={index + 1} max={steps.length} aria-label="Search progress" />
+            )}
+          </div>
         )}
         <a href="#voucher">Edit voucher</a>
       </div>
@@ -91,7 +104,12 @@ export function Visualiser({ query }: { query: Query }) {
               </div>
               <div className="equation" aria-live="polite">
                 <div className="indices">
-                  Left · {items[step.left].id} &nbsp; / &nbsp; Right · {items[step.right].id}
+                  <span>
+                    Left · {items[step.left].id} <b>{money(items[step.left].price)}</b>
+                  </span>
+                  <span>
+                    Right · {items[step.right].id} <b>{money(items[step.right].price)}</b>
+                  </span>
                 </div>
                 <h2>
                   {money(items[step.left].price)} + {money(items[step.right].price)} ={' '}
@@ -145,7 +163,7 @@ export function Visualiser({ query }: { query: Query }) {
                   {index + 1} comparison{index ? 's' : ''}
                 </b>
               </div>
-              <div className="scroll" tabIndex={0}>
+              <div className="scroll traceHistory" tabIndex={0}>
                 <table>
                   <thead>
                     <tr>
@@ -191,6 +209,14 @@ type Run = {
 const sizes = [1000, 10000, 50000, 100000, 500000]
 const methods = ['pointer', 'naive'] as const
 const names = { pointer: 'Two-Pointer', naive: 'Brute Force' }
+const metrics = [
+  'Comparisons',
+  'Time (ms)',
+  'Python peak (MB)',
+  'Native peak (MB)',
+  'Reduction',
+  'Agreement',
+]
 const fmt = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 6 })
 function save(text: string, name: string, type: string) {
   const a = document.createElement('a')
@@ -200,6 +226,7 @@ function save(text: string, name: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 export function Benchmarks() {
+  const compact = useNarrow('(max-width: 1250px)')
   const { data = [], notice } = useLoad<Run[]>('benchmarks')
   const [scenario, select] = useState('miss')
   const [size, change] = useState(500000)
@@ -216,6 +243,19 @@ export function Benchmarks() {
       fast = get(n, 'pointer', s)
     return base && fast && base.meanTimeMs > 0 ? 100 * (1 - fast.meanTimeMs / base.meanTimeMs) : null
   }
+  const summaries = methods.map((method) => {
+    const r = get(size, method),
+      pct = reduction(size)
+    const values = [
+      r ? fmt(r.meanComparisons) : 'Pending',
+      r ? fmt(r.meanTimeMs) : 'Pending',
+      r?.meanPythonPeakMb != null ? r.meanPythonPeakMb.toFixed(7) : 'Pending',
+      r?.meanPeakMb != null ? r.meanPeakMb.toFixed(6) : 'Pending',
+      method === 'naive' ? '—' : pct == null ? 'Pending' : pct.toFixed(5) + '%',
+      r ? r.agreements + '/' + r.runs : 'Pending',
+    ]
+    return { method, label: (method === 'pointer' ? '● ' : '◆ ') + names[method], values }
+  })
   function csv() {
     const header =
       'Products,Scenario,Method,Mean comparisons,Mean ms,Mean native auxiliary peak MB,Mean Python peak MB,Reduction %,Agreements,Runs'
@@ -303,7 +343,9 @@ export function Benchmarks() {
           }))
           return (
             <section className="panel chart" key={metric}>
-              <h3>{metric === 'meanComparisons' ? 'Mean comparisons' : 'Mean execution time (ms)'}</h3>
+              <h2 className="sectionTitle">
+                {metric === 'meanComparisons' ? 'Mean comparisons' : 'Mean execution time (ms)'}
+              </h2>
               {!points.some((p) => p.naive || p.pointer) ? (
                 <p>Pending</p>
               ) : (
@@ -360,45 +402,47 @@ export function Benchmarks() {
             ))}
           </select>
         </div>
-        <div className="scroll" tabIndex={0}>
-          <table>
-            <thead>
-              <tr>
-                {[
-                  'Method',
-                  'Comparisons',
-                  'Time (ms)',
-                  'Python peak (MB)',
-                  'Native peak (MB)',
-                  'Reduction',
-                  'Agreement',
-                ].map((label) => (
-                  <th key={label}>{label}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {methods.map((m) => {
-                const r = get(size, m),
-                  pct = reduction(size)
-                return (
-                  <tr key={m}>
-                    <th className={m}>
-                      {m === 'pointer' ? '● ' : '◆ '}
-                      {names[m]}
+        {compact ? (
+          <div className="methodCards">
+            {summaries.map(({ method, label, values }) => (
+              <section key={method} className="panel">
+                <h3 className={method}>{label}</h3>
+                <dl>
+                  {metrics.map((metric, i) => (
+                    <div key={metric}>
+                      <dt>{metric}</dt>
+                      <dd>{values[i]}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            ))}
+          </div>
+        ) : (
+          <div className="scroll" tabIndex={0}>
+            <table>
+              <thead>
+                <tr>
+                  {['Method', ...metrics].map((label) => (
+                    <th key={label}>{label}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {summaries.map(({ method, label, values }) => (
+                  <tr key={method}>
+                    <th scope="row" className={method}>
+                      {label}
                     </th>
-                    <td>{r ? fmt(r.meanComparisons) : 'Pending'}</td>
-                    <td>{r ? fmt(r.meanTimeMs) : 'Pending'}</td>
-                    <td>{r?.meanPythonPeakMb != null ? r.meanPythonPeakMb.toFixed(7) : 'Pending'}</td>
-                    <td>{r?.meanPeakMb != null ? r.meanPeakMb.toFixed(6) : 'Pending'}</td>
-                    <td>{m === 'naive' ? '—' : pct == null ? 'Pending' : pct.toFixed(5) + '%'}</td>
-                    <td>{r ? r.agreements + '/' + r.runs : 'Pending'}</td>
+                    {values.map((value, i) => (
+                      <td key={metrics[i]}>{value}</td>
+                    ))}
                   </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
         <small>
           {batch
             ? 'Recorded ' +
