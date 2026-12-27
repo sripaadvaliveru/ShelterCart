@@ -78,6 +78,32 @@ def attach_memory(root, records):
             trial["python_peak_mb"] = sample["python_peak_mb"]
 
 
+def attach_native(root, records):
+    """Join one independently measured native peak to each timed search."""
+    if not (root / "native.csv").exists():
+        return
+    source = json.loads((root / "environment.json").read_text())
+    meta = json.loads((root / "native-environment.json").read_text())
+    if (meta["source"] != source["started"]
+            or any(meta[k] != source[k] for k in ("cpu", "os", "build", "python"))
+            or any(meta["packages"][k] != source["packages"][k]
+                   for k in ("numba", "llvmlite", "numpy"))):
+        raise ValueError("Native profile and timed build differ")
+    frames = {}
+    with (root / "native.csv").open(newline="") as file:
+        for trial, sample in zip(records, csv.DictReader(file), strict=True):
+            if any(str(trial[k]) != sample[k] for k in
+                   ("size", "seed", "scenario", "target", "run", "method", "comparisons")):
+                raise ValueError("Native profile does not match timed trial")
+            stack = int(sample["stack_bytes"])
+            if (stack <= 0 or stack % 8 or stack != frames.setdefault(trial["method"], stack)
+                    or int(sample["heap_bytes"]) != 0 or float(trial["nrt_extra_mb"]) != 0
+                    or int(trial["nrt_baseline"]) != 1 or int(trial["nrt_allocations"]) != 1
+                    or float(sample["peak_mb"]) != stack / 1_000_000):
+                raise ValueError("Invalid fixed-frame native measurement")
+            trial.update(stack_bytes=stack, heap_bytes=0, peak_mb=sample["peak_mb"])
+
+
 def summarise(records):
     groups = defaultdict(list)
     for row in records:
@@ -135,7 +161,12 @@ def report(root=ROOT, path=DB):
         raise ValueError("Timed and profiled trials do not correspond")
     check(records)
     attach_memory(root, records)
+    attach_native(root, records)
     summary = summarise(records)
+    with (root / "trials.csv").open("w", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=records[0])
+        writer.writeheader()
+        writer.writerows(records)
     with (root / "means.csv").open("w", newline="") as file:
         writer = csv.DictWriter(file, fieldnames=summary[0])
         writer.writeheader()

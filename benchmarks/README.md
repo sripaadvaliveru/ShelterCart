@@ -9,11 +9,12 @@ raw evidence in exclusive mode to avoid overwriting a previous experiment.
 ```powershell
 .\.venv\Scripts\python.exe -m benchmarks.run --output benchmarks/repeat
 .\.venv\Scripts\python.exe -m benchmarks.memory --output benchmarks/repeat
+.\.venv\Scripts\python.exe -m benchmarks.native --output benchmarks/repeat --workers 3
 .\.venv\Scripts\python.exe -m benchmarks.report --output benchmarks/repeat
 ```
 
 To load the existing verified results into the local dashboard database,
-run only the second command with `--output benchmarks/results`. Pass
+run only `python -m benchmarks.report --output benchmarks/results` in the virtual environment. Pass
 `--database path/to/test.sqlite3` for an isolated import. The importer
 keys each batch by its UTC start time and updates the same rows on reruns.
 The server only reads measurements through GET /benchmarks.
@@ -22,6 +23,8 @@ The server only reads measurements through GET /benchmarks.
 
 - environment.json records the processor, visible RAM, OS, Python, installed
   packages, compiler settings and monotonic clock resolution.
+- trials.csv is the combined per-trial export. Its peak_mb column contains
+  the native auxiliary peak in decimal MB. Keep the component files for audit.
 - timings.csv preserves each timed call. raw.csv adds the paired native
   allocation counters. The report rejects missing, repeated, inconsistent
   or disagreeing runs before publishing.
@@ -58,9 +61,40 @@ The counter resolution is one allocation event. Where both control and
 search register exactly one event, nrt_extra_mb is 0 for extra NRT-managed
 heap storage. This is not a measurement of total memory consumption.
 NRT counters do not expose allocation byte sizes, Python objects, stack,
-registers or non-NRT native allocations. Consequently peak_mb is NA,
-stored as SQL NULL. No process-wide RSS delta or theoretical space bound
-is substituted for a measured peak. Missing readings remain unavailable.
+registers or non-NRT native allocations. The original raw.csv therefore
+retains NA for peak_mb until the report joins the separate native.csv
+measurements into trials.csv. A missing profile stays pending in the UI.
+
+### Native auxiliary peak
+
+Run benchmarks.native on Windows x64 with the recorded Numba and LLVM
+versions. Other platforms can import the saved results without running
+the probe. The profiler is specific to the two compiled leaf routines.
+Use the project's trusted search code and compiler only.
+
+1. Recompile the read-only int64 specialisation after warm-up and inspect
+   the compiler's assembly. Both functions save registers before the
+   first branch and restore them just before returning. There are no
+   nested calls, dynamic stack adjustments or heap allocation paths.
+2. LLVM reassembles the same instructions with two additional stores.
+   They record the stack pointer at entry and just after the last save
+   in a caller-owned buffer. Neither store changes the stack or flags.
+   The difference is the maximum callee-owned stack depth for this
+   fixed frame. Each replay checks this against the number of 8-byte saves.
+   A calibration test saves two registers and must measure 16 bytes.
+3. Every replay verifies the ordered result and pair count against the
+   original trial. The importer checks the source batch, environment,
+   all trial keys, heap controls and frame consistency. Any extra NRT
+   allocation invalidates this method until its live byte count is known.
+4. With zero extra heap, the measured peak equals the stack depth.
+   Stack addresses resolve bytes and register saves change depth in
+   8-byte increments. MB uses 1,000,000 bytes. The caller's arguments,
+   return address, result storage, input array, code, registers and Python
+   runtime are outside this scope. This metric measures search workspace.
+   It cannot describe process RAM or predict other compiler builds.
+
+The native pass used three worker processes. See native-environment.json.
+Parallel profiling does not replace or retime the single-search trials.
 
 ### Supplementary Python heap peaks
 
@@ -76,4 +110,5 @@ The supplied memory pass used three independent worker processes
 (`--workers 3`). The original single-search timings remain unchanged.
 See memory-environment.json for the profiling environment and source batch.
 The optional memory.csv must match all 100 original trial keys in order.
-The dashboard and means.csv keep these averages separate from total peak MB.
+The dashboard and means.csv report these averages separately. Adding peaks
+from different runs would not establish a simultaneous peak.

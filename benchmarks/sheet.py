@@ -56,8 +56,24 @@ def page(summary, environment):
     and may vary with system activity.</p>""")
     if all(r["mean_nrt_extra_mb"] == 0 for r in summary):
         parts.append("""<p><b>Memory.</b> No extra Numba Runtime heap allocations were observed
-        above the input wrapper control. The counter resolves one allocation event.
-        Stack use, other allocators and total peak auxiliary memory in MB remain unavailable.</p>""")
+        above the input wrapper control. The counter resolves one allocation event.</p>""")
+    if all(r["mean_peak_mb"] != "NA" for r in summary):
+        parts.append("""<h2>Mean native auxiliary peak</h2>
+        <p>Each cell averages five replay measurements. The Windows x64 probe measures the
+        compiled search frame at its deepest point. No extra heap allocation occurred.
+        The input, caller and result buffer are excluded. One MB equals 1,000,000 bytes.</p>
+        <section><table><tr><th>Products</th><th>Scenario</th><th>Brute force</th>
+        <th>Two pointers</th></tr>""")
+        for size in sizes:
+            for case, label in (("match", "Valid pair"), ("miss", "No pair")):
+                parts.append(f"<tr><td>{size:,}</td><td>{label}</td>")
+                for method in ("naive", "pointer"):
+                    mb = groups[size, case, method]["mean_peak_mb"]
+                    parts.append(f"<td>{mb*1e6:.0f} B ({mb:.6f} MB)</td>")
+                parts.append("</tr>")
+        parts.append("</table></section>")
+    else:
+        parts.append("<p>Native auxiliary peak pending.</p>")
     if all(r.get("mean_python_peak_mb", "NA") != "NA" for r in summary):
         parts.append("""<h2>Mean Python heap peak (MB)</h2><p>Separate replays measure
         Python-tracked allocations including call overhead. The input array,
