@@ -42,6 +42,8 @@ function App() {
     example: true,
   })
   const help = useRef<HTMLDialogElement>(null)
+  const menu = useRef<HTMLButtonElement>(null)
+  const guide = useRef<HTMLButtonElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const [name, subtitle] = pages[page]
   useEffect(() => {
@@ -73,16 +75,26 @@ function App() {
   return (
     <>
       <aside
+        aria-label="Workspace navigation"
         className="sidebar"
         onKeyDown={(e) => {
-          if (e.key === 'Escape') toggle(false)
+          if (open && e.key === 'Escape') {
+            toggle(false)
+            menu.current?.focus()
+          }
         }}
       >
         <div className="brand">
           <img src={mark} width="58" alt="" />
           ShelterCart
         </div>
-        <button aria-expanded={open} aria-controls="menu" className="menu" onClick={() => toggle(!open)}>
+        <button
+          ref={menu}
+          aria-expanded={open}
+          aria-controls="menu"
+          className="menu"
+          onClick={() => toggle(!open)}
+        >
           <Icon name="Menu" />
           Menu
         </button>
@@ -93,6 +105,7 @@ function App() {
           {links(['visualiser', 'benchmarks'])}
           <div className="scenery" />
           <button
+            ref={guide}
             onClick={() => {
               toggle(false)
               help.current?.showModal()
@@ -122,7 +135,14 @@ function App() {
           {page === 'benchmarks' && <Benchmarks />}
         </Suspense>
       </main>
-      <dialog ref={help} aria-label="Help and guide">
+      <dialog
+        ref={help}
+        aria-label="Help and guide"
+        onClose={() => {
+          const trigger = menu.current?.offsetWidth ? menu.current : guide.current
+          trigger?.focus()
+        }}
+      >
         <div className="stack">
           <h2>Help &amp; guide</h2>
           <p>

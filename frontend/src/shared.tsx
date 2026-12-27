@@ -1,5 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 
+export function useNarrow(query = '(max-width: 760px)') {
+  const [matches, set] = useState(() => matchMedia(query).matches)
+  useEffect(() => {
+    const media = matchMedia(query)
+    const update = () => set(media.matches)
+    update()
+    media.addEventListener('change', update)
+    return () => media.removeEventListener('change', update)
+  }, [query])
+  return matches
+}
+
 export const emergencies = ['Flood', 'Cyclone', 'Earthquake', 'Heatwave', 'Cold wave']
 export type Product = {
   id: string

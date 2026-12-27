@@ -11,6 +11,7 @@ import {
   noPair,
   Slip,
   useLoad,
+  useNarrow,
   usePages,
 } from './shared'
 import type { Match, Product, Query, Receipt } from './shared'
@@ -56,6 +57,7 @@ export function Voucher({
     6,
   )
   const locked = busy || uncertain
+  const narrow = useNarrow()
   function clear() {
     show(undefined)
     confirm(undefined)
@@ -126,11 +128,22 @@ export function Voucher({
       setBusy(false)
     }
   }
+  const products = (
+    <div className="products stack">
+      {pager}
+      {notice ||
+        (!eligible.length ? (
+          <p className="subtle">No supplies in this selection.</p>
+        ) : (
+          <Cards items={visible} selected={match?.products ?? []} />
+        ))}
+    </div>
+  )
   return (
     <div className="split workspace">
       <section className="stack catalogueArea">
         <div className="between">
-          <h3>Emergency type</h3>
+          <h2 className="sectionTitle">Emergency type</h2>
           <label className="example">
             <input
               type="checkbox"
@@ -190,17 +203,9 @@ export function Voucher({
             />
           </div>
         </div>
-        <div className="products stack">
-          {pager}
-          {notice ||
-            (!eligible.length ? (
-              <p className="subtle">No supplies in this selection.</p>
-            ) : (
-              <Cards items={visible} selected={match?.products ?? []} />
-            ))}
-        </div>
+        {!narrow && products}
       </section>
-      <aside className="panel stack ticket">
+      <aside className="panel stack ticket" aria-label="Voucher details">
         {receipt ? (
           <>
             <Slip receipt={receipt} />
@@ -262,7 +267,7 @@ export function Voucher({
               {busy ? 'Please wait…' : error && <span className="status error">{error}</span>}
             </div>
             <div className="receipt stack" aria-live="polite">
-              {!match && !notice && !eligible.length ? (
+              {!match && !notice && eligible.length < 2 ? (
                 assistance
               ) : !match ? (
                 <p className="subtle">
@@ -324,6 +329,7 @@ export function Voucher({
           </>
         )}
       </aside>
+      {narrow && products}
     </div>
   )
 }

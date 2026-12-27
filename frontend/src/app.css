@@ -16,7 +16,9 @@
   font-size: clamp(1.26rem, 1.85vw, 1.75rem);
   color: var(--ink);
 }
-.sc h3 {
+.sc h3,
+.sc .sectionTitle,
+.sc .supply h2 {
   font-size: clamp(1rem, 1.42vw, 1.35rem);
 }
 .sc button,
@@ -307,7 +309,7 @@ summary::-webkit-details-marker {
   display: block;
   color: var(--muted);
 }
-.supply h3 {
+.supply :is(h2, h3) {
   margin: 2px 0;
 }
 .supply strong {
@@ -582,6 +584,9 @@ th.naive {
   }
 }
 @media (max-width: 960px) {
+  html {
+    scroll-padding-top: 82px;
+  }
   .sidebar {
     inset: 0 0 auto;
     width: auto;
@@ -635,12 +640,6 @@ th.naive {
   }
   .workspace .catalogueArea {
     display: contents;
-  }
-  .workspace .products {
-    grid-row: 5;
-  }
-  .workspace .ticket {
-    grid-row: 4;
   }
   .workspace .sectionHead {
     margin: 0;
@@ -734,6 +733,8 @@ th.naive {
   }
 }
 @media print {
+  .workspace .products,
+  .workspace .catalogueArea,
   .sidebar,
   main header,
   main button,
