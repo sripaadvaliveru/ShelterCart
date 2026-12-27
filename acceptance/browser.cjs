@@ -1,0 +1,256 @@
+const assert = require('node:assert/strict')
+const { readFileSync } = require('node:fs')
+const { DatabaseSync } = require('node:sqlite')
+const { chromium } = require('playwright-core')
+const [, , url, path] = process.argv
+
+async function workflows(p, db) {
+  p.setDefaultTimeout(10000)
+  const errors = []
+  let searches = 0
+  p.on('pageerror', (e) => errors.push(e.message))
+  p.on('request', (req) => {
+    if (req.url().endsWith('/api/match')) searches++
+  })
+  const button = (name) => p.getByRole('button', { name, exact: true })
+  const click = (name) => button(name).click()
+  const amount = p.locator('#amount')
+  const confirm = button('Confirm redemption')
+  const get = async (route) => (await p.request.get(url + '/api/' + route)).json()
+  const response = (route) => p.waitForResponse((r) => r.url().endsWith('/api/' + route))
+  const search = async (value) => {
+    await amount.fill(String(value))
+    const result = response('match')
+    await amount.press('Enter')
+    const r = await result
+    assert.equal(r.status(), 200)
+    const m = await r.json()
+    await p.locator(m.found ? '.ticket .success' : '.ticket .assistance').waitFor()
+    assert.equal(await confirm.isEnabled(), m.found)
+    if (m.found)
+      assert.deepEqual(
+        await p.locator('.ticket .line div > small:first-of-type').allTextContents(),
+        m.pairIds,
+      )
+    else {
+      assert.equal(m.matchId, null)
+      assert.equal(
+        await p.locator('.assistance strong').innerText(),
+        'No exact pair available. Please ask a shelter volunteer for assistance.',
+      )
+    }
+    return m
+  }
+  const open = async () => {
+    await p.goto(url + '/#voucher')
+    await p.locator('.supply').first().waitFor()
+    await p.getByLabel('Six-item example').check()
+    await p.getByText('P104', { exact: true }).first().waitFor()
+  }
+  await open()
+  const first = await search(1500)
+  assert.deepEqual(
+    [first.pairIds, first.total, first.remaining, first.comparisons],
+    [['P104', 'P105'], 1500, 0, 5],
+  )
+  console.log('T01 PASS')
+  await click('View 5 comparisons →')
+  const equation = p.locator('.equation')
+  for (const [i, [l, r, sum, reason]] of [
+    [1, 6, '1,000', 'Below'],
+    [2, 6, '1,200', 'Below'],
+    [3, 6, '1,400', 'Below'],
+    [4, 6, '1,600', 'Above'],
+    [4, 5, '1,500', 'Exact'],
+  ].entries()) {
+    await p.getByText('Step ' + (i + 1) + ' of 5').waitFor()
+    const text = await equation.innerText()
+    for (const part of ['P10' + l, 'P10' + r, '= ₹' + sum, reason]) assert.ok(text.includes(part), text)
+    assert.equal(await p.locator('.gone').count(), i)
+    if (i < 4) await click('Next ›')
+  }
+  await click('‹ Previous')
+  await p.getByText('Step 4 of 5').waitFor()
+  await click('↻ Reset')
+  await p.getByText('Step 1 of 5').waitFor()
+  await click('▶ Play')
+  await p.getByText('Step 2 of 5').waitFor()
+  await click('Ⅱ Pause')
+  await p.locator('nav a[href="#benchmarks"]').click()
+  await reconcile(p, await get('benchmarks'), click)
+  console.log('T10 PASS')
+
+  await open()
+  const original = await get('inventory')
+  await search(1500)
+  await click('Cancel')
+  assert.deepEqual(await get('inventory'), original)
+  assert.deepEqual(await get('redemptions'), [])
+  const m = await search(1500)
+  const saved = response('redeem')
+  await confirm.click()
+  const receipt = await (await saved).json()
+  await p.locator('.slip:visible').first().waitFor()
+  const replay = await p.request.post(url + '/api/redeem', { data: { matchId: m.matchId } })
+  assert.deepEqual(await replay.json(), receipt)
+  assert.deepEqual(await get('redemptions'), [receipt])
+  for (const item of original) if (m.pairIds.includes(item.id)) item.quantity--
+  assert.deepEqual(await get('inventory'), original)
+  console.log('T08 PASS')
+  await click('New voucher')
+  await search(1500)
+  db.exec("UPDATE products SET quantity=0 WHERE id='P105'")
+  const sold = await get('inventory')
+  const conflict = response('redeem')
+  await confirm.click()
+  assert.equal((await conflict).status(), 409)
+  await p.getByText(/Supplies changed/).waitFor()
+  assert.ok(await confirm.isDisabled())
+  assert.deepEqual(await get('inventory'), sold)
+  assert.deepEqual(await get('redemptions'), [receipt])
+  console.log('T09 PASS')
+
+  // Disposable catalogue for the SRS letter-ID fixtures.
+  const fixture = async (prices, qty = [], excluded = []) => {
+    db.exec("DELETE FROM eligibility WHERE emergency='Flood'")
+    prices.forEach((price, i) => {
+      const id = String.fromCharCode(65 + i)
+      db.prepare("INSERT OR REPLACE INTO products VALUES (?,?,'Food',?,?)").run(
+        id,
+        'Fixture ' + id,
+        price,
+        qty[i] ?? 2,
+      )
+      if (!excluded.includes(id)) db.prepare("INSERT INTO eligibility VALUES ('Flood',?)").run(id)
+    })
+    await p.reload({ waitUntil: 'networkidle' })
+  }
+  await fixture([400, 200, 300, 100])
+  assert.deepEqual((await search(500)).pairIds, ['D', 'A'])
+  console.log('T02 PASS')
+  await fixture([500, 500, 500])
+  assert.deepEqual((await search(1000)).pairIds, ['A', 'C'])
+  console.log('T03 PASS')
+  for (const prices of [[], [500]]) {
+    await fixture(prices)
+    assert.equal((await search(1000)).comparisons, 0)
+  }
+  console.log('T04 PASS')
+  await fixture([500, 500, 500], [2, 0, 2], ['C'])
+  assert.deepEqual(
+    (await get('supplies?emergency=Flood')).map((x) => x.id),
+    ['A'],
+  )
+  assert.equal((await search(1000)).comparisons, 0)
+  console.log('T05 PASS')
+  await fixture([100, 200, 300])
+  const before = searches
+  for (const value of ['', '-1', '0', '2.5', 'text']) {
+    await amount.fill(value)
+    await amount.press('Enter')
+    await p.locator('#amount[aria-invalid=true]').waitFor()
+    assert.match(await p.locator('#feedback').innerText(), /positive whole-rupee/)
+    assert.ok(await confirm.isDisabled())
+  }
+  assert.equal(searches, before)
+  console.log('T06 PASS')
+  assert.equal((await search(600)).comparisons, 2)
+  console.log('T07 PASS')
+  const menu = p.locator('.categories summary')
+  await menu.press('Enter')
+  await p.keyboard.press('Tab')
+  await p.keyboard.press('Space')
+  assert.ok(await p.getByLabel('Food', { exact: true }).isChecked())
+  await p.keyboard.press('Escape')
+  assert.ok(await menu.evaluate((el) => el === document.activeElement && !el.parentElement.open))
+  await amount.fill('400')
+  await p.route('**/api/match', (route) => route.abort(), { times: 1 })
+  await amount.press('Enter')
+  await p.getByText(/Search failed/).waitFor()
+  assert.equal(await amount.inputValue(), '400')
+  assert.ok(await confirm.isDisabled())
+  const retry = response('match')
+  await amount.press('Enter')
+  const result = await retry
+  assert.deepEqual(result.request().postDataJSON(), {
+    targetAmount: 400,
+    emergency: 'Flood',
+    categories: ['Food'],
+    example: false,
+    kitsOnly: false,
+  })
+  assert.deepEqual((await result.json()).pairIds, ['A', 'C'])
+  await p.locator('.ticket .success').waitFor()
+  assert.deepEqual(errors, [])
+  console.log('T11 browser PASS')
+}
+
+async function reconcile(p, groups, click) {
+  const raw = readFileSync('benchmarks/results/timings.csv', 'utf8')
+    .trim()
+    .split(/\r?\n/)
+    .slice(1)
+    .map((line) => line.split(','))
+  assert.equal(raw.length, 100)
+  assert.equal(groups.length, 20)
+  for (const scenario of ['miss', 'match']) {
+    await click(scenario === 'miss' ? 'No pair' : 'Valid pair')
+    await p.locator('.recharts-line-dot').nth(19).waitFor()
+    for (const [i, size] of [1000, 10000, 50000, 100000, 500000].entries()) {
+      await p.getByLabel('Dataset size').selectOption(String(size))
+      for (const [chartIndex, key] of ['meanComparisons', 'meanTimeMs'].entries()) {
+        const chart = p.locator('.chart').nth(chartIndex)
+        await chart.locator('.recharts-line-dot').nth(i).hover({ force: true })
+        const tip = chart.locator('.recharts-default-tooltip')
+        await tip.getByText(size.toLocaleString('en-US') + ' products', { exact: true }).waitFor()
+        for (const [method, label] of [
+          ['pointer', 'Two-Pointer'],
+          ['naive', 'Brute Force'],
+        ]) {
+          const point = groups.find(
+            (g) => g.scenario === scenario && g.size === size && g.method === method,
+          )
+          const value = await tip
+            .locator('li')
+            .filter({ hasText: label })
+            .locator('.recharts-tooltip-item-value')
+            .innerText()
+          assert.ok(Math.abs(Number(value.replaceAll(',', '')) - point[key]) < 1e-6)
+        }
+      }
+      for (const method of ['pointer', 'naive']) {
+        const rows = raw.filter((r) => +r[0] === size && r[2] === scenario && r[6] === method)
+        assert.equal(rows.length, 5)
+        const group = groups.find(
+          (g) => g.scenario === scenario && g.size === size && g.method === method,
+        )
+        const cells = await p.locator('tr:has(th.' + method + ') td').allTextContents()
+        for (const [index, key, column] of [
+          [7, 'meanTimeMs', 1],
+          [8, 'meanComparisons', 0],
+        ]) {
+          const mean = rows.reduce((s, r) => s + Number(r[index]), 0) / 5
+          assert.ok(Math.abs(mean - group[key]) < 1e-6)
+          assert.ok(Math.abs(mean - Number(cells[column].replaceAll(',', ''))) < 1e-6)
+        }
+        assert.equal(cells.at(-1), '5/5')
+      }
+    }
+  }
+}
+
+async function main() {
+  assert.equal(require('node:path').basename(path), 'acceptance.sqlite3')
+  const db = new DatabaseSync(path)
+  const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' })
+  try {
+    await workflows(await browser.newPage({ viewport: { width: 1440, height: 980 } }), db)
+  } finally {
+    db.close()
+    await browser.close()
+  }
+}
+main().catch((e) => {
+  console.error(e)
+  process.exitCode = 1
+})
