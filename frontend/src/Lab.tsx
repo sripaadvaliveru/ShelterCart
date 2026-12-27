@@ -218,7 +218,7 @@ export function Benchmarks() {
   }
   function csv() {
     const header =
-      'Products,Scenario,Method,Mean comparisons,Mean ms,Mean total peak MB,Mean Python peak MB,Reduction %,Agreements,Runs'
+      'Products,Scenario,Method,Mean comparisons,Mean ms,Mean native auxiliary peak MB,Mean Python peak MB,Reduction %,Agreements,Runs'
     save(
       [
         header,
@@ -369,7 +369,7 @@ export function Benchmarks() {
                   'Comparisons',
                   'Time (ms)',
                   'Python peak (MB)',
-                  'Total peak',
+                  'Native peak (MB)',
                   'Reduction',
                   'Agreement',
                 ].map((label) => (
@@ -390,7 +390,7 @@ export function Benchmarks() {
                     <td>{r ? fmt(r.meanComparisons) : 'Pending'}</td>
                     <td>{r ? fmt(r.meanTimeMs) : 'Pending'}</td>
                     <td>{r?.meanPythonPeakMb != null ? r.meanPythonPeakMb.toFixed(7) : 'Pending'}</td>
-                    <td>{r?.meanPeakMb != null ? fmt(r.meanPeakMb) + ' MB' : 'Pending'}</td>
+                    <td>{r?.meanPeakMb != null ? r.meanPeakMb.toFixed(6) : 'Pending'}</td>
                     <td>{m === 'naive' ? '—' : pct == null ? 'Pending' : pct.toFixed(5) + '%'}</td>
                     <td>{r ? r.agreements + '/' + r.runs : 'Pending'}</td>
                   </tr>
@@ -403,7 +403,7 @@ export function Benchmarks() {
           {batch
             ? 'Recorded ' +
               new Date(batch).toLocaleDateString('en-IN') +
-              ' · Python peak includes call overhead and excludes native stack and untracked allocations. Total peak is unavailable. Negative reduction means brute force was faster.'
+              ' · Native peak covers the search stack and extra heap, excluding inputs. Python peak includes call overhead in a separate run. Do not add the two. Negative reduction means brute force was faster.'
             : 'Measurements pending. Import the recorded results to populate this view.'}
         </small>
       </section>
