@@ -1,8 +1,8 @@
 # ShelterCart
 
-**Experimental branch** · [Frequency array and two pointers](benchmarks/three_way.md)
-adds a third independently tested search and a separate three-method study.
-Voucher matching and redemption still use ordinary two pointers.
+**Voucher Matching uses ordinary two pointers.** The Algorithm Lab lets you
+compare that search with brute force and [frequency array + two pointers](benchmarks/three_way.md).
+Only a match from the voucher workflow can be redeemed.
 
 Open **Algorithm Visualiser**, select **Frequency + Two Pointers** and enable
 **Duplicate-price example**. The six sample IDs occupy three price buckets.
