@@ -16,3 +16,4 @@ __pycache__/
 /design-system/README.md
 /benchmarks/results/*.png
 /benchmarks/results/report.html
+.neon
