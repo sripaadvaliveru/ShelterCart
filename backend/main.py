@@ -9,6 +9,7 @@ from typing import Annotated, Literal
 from uuid import uuid4
 from datetime import datetime
 
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
@@ -190,6 +191,7 @@ def create_app(path: Path | str, benchmark_results: Path | None = None):
     return api
 
 
+load_dotenv(Path(__file__).resolve().parents[1] / ".env.local", override=False)
 app = create_app(
     os.environ["DATABASE_URL"] if "DATABASE_URL" in os.environ else
     Path(os.environ.get("SHELTERCART_DB", Path(__file__).with_name("sheltercart.sqlite3"))),
