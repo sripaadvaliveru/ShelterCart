@@ -1,6 +1,8 @@
 import csv
 import logging
+import os
 import sqlite3
+import psycopg
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
@@ -90,7 +92,7 @@ def search(path: Path, request: Search, *, trace=False):
                  remaining=0 if pair else None)
 
 
-def create_app(path: Path, benchmark_results: Path | None = None):
+def create_app(path: Path | str, benchmark_results: Path | None = None):
     pending: dict[str, tuple[Search, tuple[Supply, Supply]]] = {}
 
     @asynccontextmanager
@@ -102,7 +104,7 @@ def create_app(path: Path, benchmark_results: Path | None = None):
             try:
                 import_bundle(benchmark_results, path)
             except (OSError, csv.Error, ValueError, TypeError, KeyError, IndexError,
-                    OverflowError, sqlite3.Error) as exc:
+                    OverflowError, sqlite3.Error, psycopg.Error) as exc:
                 logging.getLogger(__name__).warning("Skipping bundled benchmarks: %s", exc)
         yield
         pending.clear()
@@ -189,6 +191,7 @@ def create_app(path: Path, benchmark_results: Path | None = None):
 
 
 app = create_app(
-    Path(__file__).with_name("sheltercart.sqlite3"),
+    os.environ["DATABASE_URL"] if "DATABASE_URL" in os.environ else
+    Path(os.environ.get("SHELTERCART_DB", Path(__file__).with_name("sheltercart.sqlite3"))),
     Path(__file__).resolve().parent.parent / "benchmarks" / "results",
 )

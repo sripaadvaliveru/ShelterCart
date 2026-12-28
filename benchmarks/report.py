@@ -151,7 +151,7 @@ def publish(path, records, environment):
                 RETURNING id
             """, (*trial_values(r), environment)).fetchone()
             if "python_peak_bytes" in r:
-                db.execute("INSERT OR REPLACE INTO python_peaks VALUES (?,?)",
+                db.execute("INSERT INTO python_peaks VALUES (?,?) ON CONFLICT(run_id) DO UPDATE SET peak_bytes=excluded.peak_bytes",
                            (saved["id"], r["python_peak_bytes"]))
 
 
@@ -178,7 +178,7 @@ def import_bundle(root, path):
         raise ValueError("Missing bundled trials or memory profiles")
     # Avoid reconstructing the large validation datasets on unchanged restarts.
     with closing(database.connect(path)) as db:
-        saved = {tuple(r) for r in db.execute("""
+        saved = {tuple(dict(r).values()) for r in db.execute("""
             SELECT seed,size,scenario,target,method,run_number,elapsed_ms,comparisons,
                    peak_mb,pair_ids,total,agreement,peak_bytes
             FROM benchmark_runs LEFT JOIN python_peaks ON run_id=id

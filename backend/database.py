@@ -1,4 +1,6 @@
 import csv
+import psycopg
+from psycopg.rows import dict_row
 import sqlite3
 import json
 from datetime import datetime, timezone
@@ -32,24 +34,43 @@ def seed_catalogue(db):
         raise ValueError("Duplicate catalogue ID")
     for row in rows:
         key = row["id"]
+        values = (key, row["name"], row["category"], int(row["price"]), int(row["quantity"]))
         if key in EXAMPLE_IDS:
             # The original six use shorter category labels in v3.
-            db.execute("""INSERT INTO products VALUES (:id,:name,:category,:price,:quantity)
-                          ON CONFLICT(id) DO UPDATE SET category=excluded.category""", row)
+            db.execute("""INSERT INTO products VALUES (?,?,?,?,?)
+                          ON CONFLICT(id) DO UPDATE SET category=excluded.category""", values)
         else:
-            db.execute("INSERT INTO products VALUES (:id,:name,:category,:price,:quantity)", row)
-        db.executemany("INSERT OR IGNORE INTO eligibility VALUES (?, ?)",
-                       [(e, key) for e in row["emergencies"].split("|")])
+            db.execute("INSERT INTO products VALUES (?,?,?,?,?)", values)
+        for emergency in row["emergencies"].split("|"):
+            db.execute("INSERT INTO eligibility VALUES (?, ?) ON CONFLICT DO NOTHING",
+                       (emergency, key))
 
 
-def connect(path: Path):
+class Postgres(psycopg.Connection):
+    # Shared application queries use SQLite qmark parameters only.
+    def execute(self, query, params=None, **kwargs):
+        return super().execute(query.replace("?", "%s"), params, **kwargs)
+
+
+def connect(path):
+    if isinstance(path, str):
+        if not path.startswith(("postgres://", "postgresql://")):
+            raise ValueError("Expected a PostgreSQL DATABASE_URL")
+        return Postgres.connect(path, row_factory=dict_row, connect_timeout=10,
+                                prepare_threshold=None)
     db = sqlite3.connect(path)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")
     return db
 
 
-def initialise(path: Path):
+def initialise(path):
+    if isinstance(path, str):
+        from .postgres import schema
+        with connect(path) as db:
+            if schema(db):
+                seed_catalogue(db)
+        return
     with closing(connect(path)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         db.execute("""CREATE TABLE IF NOT EXISTS products (
@@ -88,14 +109,15 @@ def inventory(path):
     with closing(connect(path)) as db:
         products = {row["id"]: dict(product(row), emergencies=[]) for row in
                     db.execute("SELECT * FROM products ORDER BY price, id")}
-        for emergency, key in db.execute("SELECT emergency, product_id FROM eligibility"):
+        for row in db.execute("SELECT emergency, product_id FROM eligibility ORDER BY emergency"):
+            emergency, key = row["emergency"], row["product_id"]
             products[key]["emergencies"].append(emergency)
         return list(products.values())
 
 
 def receipts(path):
     with closing(connect(path)) as db:
-        return [json.loads(row[0]) for row in
+        return [json.loads(row["receipt"]) for row in
                 db.execute("SELECT receipt FROM redemptions ORDER BY rowid DESC")]
 
 
@@ -118,7 +140,10 @@ class StaleMatch(Exception):
 def redeem(path, match_id, pending):
     # Take the writer lock before checking for a replay, even across connections.
     with closing(connect(path)) as db, db:
-        db.execute("BEGIN IMMEDIATE")
+        if isinstance(db, Postgres):
+            db.execute("LOCK TABLE redemptions IN SHARE ROW EXCLUSIVE MODE")
+        else:
+            db.execute("BEGIN IMMEDIATE")
         saved = db.execute("SELECT receipt FROM redemptions WHERE match_id=?", (match_id,)).fetchone()
         if saved:
             return json.loads(saved["receipt"])
@@ -147,23 +172,26 @@ def redeem(path, match_id, pending):
             "pairIds": [first.id, second.id], "total": request.targetAmount,
             "remaining": 0, "updatedStock": stock,
         }
-        db.execute("INSERT INTO redemptions VALUES (?,?,?,?)",
+        db.execute("INSERT INTO redemptions(match_id,first_id,second_id,receipt) VALUES (?,?,?,?)",
                    (match_id, first.id, second.id, json.dumps(receipt)))
         return receipt
 
 
 def benchmarks(path):
     with closing(connect(path)) as db:
-        rows = db.execute("""
+        sql = """
             SELECT size, scenario, method, seed, target, environment,
-                   AVG(elapsed_ms) AS meanTimeMs, AVG(comparisons) AS meanComparisons,
-                   CASE WHEN COUNT(peak_mb)=COUNT(*) THEN AVG(peak_mb) END AS meanPeakMb,
-                   CASE WHEN COUNT(peak_bytes)=COUNT(*) THEN AVG(peak_bytes)/1000000.0 END AS meanPythonPeakMb,
+                   AVG(elapsed_ms) AS "meanTimeMs", AVG(comparisons) AS "meanComparisons",
+                   CASE WHEN COUNT(peak_mb)=COUNT(*) THEN AVG(peak_mb) END AS "meanPeakMb",
+                   CASE WHEN COUNT(peak_bytes)=COUNT(*) THEN AVG(peak_bytes)/1000000.0 END AS "meanPythonPeakMb",
                    SUM(agreement) AS agreements, COUNT(*) AS runs, GROUP_CONCAT(id) AS ids
             FROM benchmark_runs LEFT JOIN python_peaks ON run_id=id
             GROUP BY size, scenario, method, seed, target, environment
             ORDER BY size, scenario, method
-        """)
+        """
+        if isinstance(db, Postgres):
+            sql = sql.replace("GROUP_CONCAT(id)", "string_agg(id::text, ',')")
+        rows = db.execute(sql)
         results = []
         for row in rows:
             result = dict(row)
