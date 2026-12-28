@@ -5,7 +5,33 @@ const { chromium } = require('playwright-core')
 const [, , url, path] = process.argv
 
 async function workflows(p, db) {
-  p.setDefaultTimeout(10000)
+  const live = path === 'live'
+  p.setDefaultTimeout(live ? 90000 : 10000)
+  const client = live ? await require('playwright-core').request.newContext({
+    extraHTTPHeaders: { 'X-Demo-Workspace': process.env.DEMO_TEST_KEY },
+    timeout: 90000,
+  }) : p.request
+  function install(spec) {
+    require('node:child_process').execFileSync(process.env.PYTHON, [
+      '-m', 'acceptance.live', JSON.stringify(spec)
+    ])
+  }
+  if (live) {
+    const access = await (await client.get(url + '/api/access')).json()
+    assert.equal(access.isolated, true)
+    assert.equal(access.canRedeem, true)
+    await p.goto(url)
+    await p.getByRole('button', { name: 'Find a match' }).click()
+    await p.locator('.ticket .success').waitFor()
+    assert.equal(await p.getByRole('button', { name: 'Confirm redemption' }).isDisabled(), access.protected)
+    assert.equal(await p.getByRole('button', { name: 'Volunteer access' }).count(), Number(access.protected))
+    assert.deepEqual(await (await client.get(url + '/api/redemptions')).json(), [])
+    await p.route(url + '/api/**', route => route.continue({
+      headers: { ...route.request().headers(), 'X-Demo-Workspace': process.env.DEMO_TEST_KEY }
+    }))
+    await p.reload()
+    console.log('Fresh visitor and workspace checks PASS')
+  }
   const errors = []
   let searches = 0
   p.on('pageerror', (e) => errors.push(e.message))
@@ -16,7 +42,7 @@ async function workflows(p, db) {
   const click = (name) => button(name).click()
   const amount = p.locator('#amount')
   const confirm = button('Confirm redemption')
-  const get = async (route) => (await p.request.get(url + '/api/' + route)).json()
+  const get = async (route) => (await client.get(url + '/api/' + route)).json()
   const response = (route) => p.waitForResponse((r) => r.url().endsWith('/api/' + route))
   const search = async (value) => {
     await amount.fill(String(value))
@@ -25,6 +51,16 @@ async function workflows(p, db) {
     const r = await result
     assert.equal(r.status(), 200)
     const m = await r.json()
+    if (live) {
+      const replay = await client.post(url + '/api/lab/trace?method=naive', {
+        data: r.request().postDataJSON()
+      })
+      assert.equal(replay.status(), 200)
+      const baseline = await replay.json()
+      assert.deepEqual(baseline.pairIds, m.pairIds)
+      assert.equal(baseline.counts.pointer, m.comparisons)
+      if (value === 600) assert.equal(baseline.comparisons, 3)
+    }
     await p.locator(m.found ? '.ticket .success' : '.ticket .assistance').waitFor()
     assert.equal(await confirm.isEnabled(), m.found)
     if (m.found)
@@ -157,7 +193,7 @@ async function workflows(p, db) {
   await confirm.click()
   const receipt = await (await saved).json()
   await p.locator('.slip:visible').first().waitFor()
-  const replay = await p.request.post(url + '/api/redeem', { data: { matchId: m.matchId } })
+  const replay = await client.post(url + '/api/redeem', { data: { matchId: m.matchId } })
   assert.deepEqual(await replay.json(), receipt)
   assert.deepEqual(await get('redemptions'), [receipt])
   for (const item of original) if (m.pairIds.includes(item.id)) item.quantity--
@@ -165,7 +201,8 @@ async function workflows(p, db) {
   console.log('T08 PASS')
   await click('New voucher')
   await search(1500)
-  db.exec("UPDATE products SET quantity=0 WHERE id='P105'")
+  if (live) install("sold")
+  else db.exec("UPDATE products SET quantity=0 WHERE id='P105'")
   const sold = await get('inventory')
   const conflict = response('redeem')
   await confirm.click()
@@ -178,10 +215,10 @@ async function workflows(p, db) {
 
   // Add five receipts in this disposable database to exercise the second page.
   for (let i = 0; i < 5; i++) {
-    const match = await p.request.post(url + '/api/match', {
+    const match = await client.post(url + '/api/match', {
       data: { example: true, emergency: 'Flood', targetAmount: 600 },
     })
-    const saved = await p.request.post(url + '/api/redeem', {
+    const saved = await client.post(url + '/api/redeem', {
       data: { matchId: (await match.json()).matchId },
     })
     assert.equal(saved.status(), 200)
@@ -202,6 +239,12 @@ async function workflows(p, db) {
 
   // Disposable catalogue for the SRS letter-ID fixtures.
   const fixture = async (prices, qty = [], excluded = []) => {
+    if (live) {
+      install([prices, qty, excluded])
+      await p.reload({ waitUntil: "networkidle" })
+      await p.locator(".supply, .ticket .assistance").first().waitFor()
+      return
+    }
     db.exec("DELETE FROM eligibility WHERE emergency='Flood'")
     prices.forEach((price, i) => {
       const id = String.fromCharCode(65 + i)
@@ -340,13 +383,14 @@ async function reconcile(p, groups, click, experiment = false) {
 }
 
 async function main() {
-  assert.equal(require('node:path').basename(path), 'acceptance.sqlite3')
-  const db = new DatabaseSync(path)
+  if (path === 'live') assert.equal(url, 'https://sheltercart.onrender.com')
+  else assert.equal(require('node:path').basename(path), 'acceptance.sqlite3')
+  const db = path === 'live' ? null : new DatabaseSync(path)
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || 'msedge' })
   try {
     await workflows(await browser.newPage({ viewport: { width: 1440, height: 980 } }), db)
   } finally {
-    db.close()
+    db?.close()
     await browser.close()
   }
 }

@@ -16,9 +16,11 @@ numpy==2.4.6
 opentelemetry-api==1.46.2
 packaging==26.4
 pluggy==1.7.0
+psycopg[binary]==3.3.11
 pydantic==2.14.4
 pydantic_core==2.50.5
 Pygments==2.21.1
+python-dotenv==1.2.5
 pytest==9.2.0
 starlette==1.11.2
 typing-inspection==0.4.5

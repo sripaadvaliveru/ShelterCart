@@ -1,7 +1,7 @@
 import { lazy, StrictMode, Suspense, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import mark from '../../design-system/assets/mark.svg'
-import { Icon } from './shared'
+import { accessKey, api, Icon, useLoad } from './shared'
 import type { Query } from './shared'
 import { Voucher } from './Voucher'
 import { Inventory, Overview, Redemptions } from './Stock'
@@ -38,6 +38,17 @@ function App() {
     targetAmount: 1500,
     example: true,
   })
+  const access = useLoad<{canRedeem: boolean; protected: boolean}>('access')
+  const allowed = access.data?.canRedeem === true
+  useEffect(() => {
+    if (access.data?.protected === false) sessionStorage.removeItem(accessKey)
+  }, [access.data])
+  const login = useRef<HTMLDialogElement>(null)
+  const [accessError, setAccessError] = useState('')
+  function lock() {
+    sessionStorage.removeItem(accessKey)
+    location.reload()
+  }
   const help = useRef<HTMLDialogElement>(null)
   const menu = useRef<HTMLButtonElement>(null)
   const guide = useRef<HTMLButtonElement>(null)
@@ -118,20 +129,50 @@ function App() {
           <h1 ref={heading} tabIndex={-1}>
             {page === 'visualiser' ? 'Algorithm Visualiser' : name}
           </h1>
-          <span className="demo">Demo mode</span>
+          {!access.data?.protected ? <span className="demo">Demo mode</span> :
+            sessionStorage.getItem(accessKey) ?
+              <button className="demo" onClick={lock}>Lock demo</button> :
+              <button className="demo" onClick={() => login.current?.showModal()}>Volunteer access</button>}
+
           {subtitle && <p>{subtitle}</p>}
         </header>
+        {access.notice}
         <div hidden={page !== 'voucher'}>
-          <Voucher revision={revision} refresh={() => refresh((v) => v + 1)} remember={setQuery} />
+          <Voucher allowed={allowed} protectedMode={!!access.data?.protected} revision={revision} refresh={() => refresh((v) => v + 1)} remember={setQuery} />
         </div>
         <Suspense fallback={<p role="status">Loading…</p>}>
-          {page === 'overview' && <Overview />}
+          {page === 'overview' && <Overview allowed={allowed} />}
           {page === 'inventory' && <Inventory />}
-          {page === 'redemptions' && <Redemptions />}
+          {page === 'redemptions' && (allowed ? <Redemptions /> :
+            <p className="panel">Open Volunteer access to view receipts.</p>)}
           {page === 'visualiser' && <Visualiser query={query} />}
           {page === 'benchmarks' && <Benchmarks />}
         </Suspense>
       </main>
+      <dialog ref={login} aria-label="Volunteer access" onClose={() => {
+        login.current?.querySelector('form')?.reset()
+        setAccessError('')
+      }}>
+        <form className="stack" onSubmit={async (event) => {
+          event.preventDefault()
+          const key = String(new FormData(event.currentTarget).get('key')).trim()
+          try {
+            const result = await api<{canRedeem: boolean}>('access', undefined, undefined, key)
+            if (!result.canRedeem || !login.current?.open) throw new Error()
+            sessionStorage.setItem(accessKey, key)
+            location.reload()
+          } catch {
+            setAccessError('Unable to unlock. Check the key and connection, then retry.')
+          }
+        }}>
+          <h2>Volunteer access</h2>
+          <p>Unlock receipts and stock changes in this tab. Lock the demo when you finish.</p>
+          <label>Volunteer key<input name="key" type="password" required maxLength={43} autoComplete="off" /></label>
+          {accessError && <p role="alert">{accessError}</p>}
+          <button className="primary" type="submit">Unlock demo</button>
+          <button type="button" onClick={() => login.current?.close()}>Close</button>
+        </form>
+      </dialog>
       <dialog
         ref={help}
         aria-label="Help and guide"
