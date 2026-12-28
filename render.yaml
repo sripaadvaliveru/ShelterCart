@@ -17,3 +17,20 @@ services:
         value: "1"
       - key: DATABASE_URL
         sync: false
+
+  - type: web
+    name: sheltercart
+    runtime: static
+    branch: deployment/render
+    autoDeployTrigger: "off"
+    buildCommand: npm --prefix frontend ci && npm --prefix frontend run build
+    staticPublishPath: ./frontend/dist
+    envVars:
+      - key: NODE_VERSION
+        value: "24.13.0"
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://sheltercart-api.onrender.com/*
