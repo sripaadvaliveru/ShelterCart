@@ -73,6 +73,10 @@ async function workflows(p, db) {
   await click('Menu')
   await clickLink('benchmarks')
   await p.locator('.methodCards').waitFor()
+  assert.equal(await p.locator('.methodCards dd').count(), 18)
+  assert.match(await p.locator('.methodCards').innerText(), /4,996/)
+  await click('Original study')
+  await p.locator('.methodCards').waitFor()
   assert.equal(await p.locator('.methodCards dd').count(), 12)
   assert.match(await p.locator('.methodCards').innerText(), /124,999,750,000/)
   console.log('Mobile navigation, inventory and benchmark summaries PASS')
@@ -110,7 +114,35 @@ async function workflows(p, db) {
   await click('▶ Play')
   await p.getByText('Step 2 of 5').waitFor()
   await click('Ⅱ Pause')
+  await click('Brute Force')
+  await p.getByText('Step 1 of 14').waitFor()
+  await click('Frequency + Two Pointers')
+  await p.getByText('Step 1 of 5').waitFor()
+  await p.getByLabel('Duplicate-price example').check()
+  await p.getByText('Step 1 of 3').waitFor()
+  assert.equal(await p.locator('.bucket').count(), 3)
+  await click('Next ›')
+  await click('Next ›')
+  await p.locator('.indicator.Both').waitFor()
+  assert.equal(await p.locator('.pickLeft').innerText(), 'D')
+  assert.equal(await p.locator('.pickRight').innerText(), 'F')
+  await p.getByLabel('Duplicate-price example').uncheck()
+  await p.getByText('Step 1 of 5').waitFor()
   await p.locator('nav a[href="#benchmarks"]').click()
+  await reconcile(p, await get('lab/benchmarks'), click, true)
+  for (const label of ['Export CSV', 'Export graphs']) {
+    const pending = p.waitForEvent('download')
+    await click(label)
+    const file = readFileSync(await (await pending).path(), 'utf8')
+    if (label === 'Export CSV') {
+      assert.equal(file.trim().split(/\r?\n/).length, 31)
+      assert.match(file, /,frequency,/)
+    } else {
+      assert.match(file, /Frequency \+ Two Pointers/)
+      assert.equal((file.match(/recharts-line-curve/g) || []).length, 6)
+    }
+  }
+  await click('Original study')
   await reconcile(p, await get('benchmarks'), click)
   console.log('T10 PASS')
 
@@ -245,17 +277,28 @@ async function workflows(p, db) {
   console.log('T11 browser PASS')
 }
 
-async function reconcile(p, groups, click) {
-  const raw = readFileSync('benchmarks/results/timings.csv', 'utf8')
+async function reconcile(p, groups, click, experiment = false) {
+  const labels = [
+    ['pointer', 'Two-Pointer'],
+    ['naive', 'Brute Force'],
+  ]
+  if (experiment) labels.push(['frequency', 'Frequency + Two Pointers'])
+  const raw = readFileSync(
+    experiment ? 'benchmarks/three_way_results/timings.csv' : 'benchmarks/results/timings.csv',
+    'utf8',
+  )
     .trim()
     .split(/\r?\n/)
     .slice(1)
     .map((line) => line.split(','))
-  assert.equal(raw.length, 100)
-  assert.equal(groups.length, 20)
+  assert.equal(raw.length, labels.length * 50)
+  assert.equal(groups.length, labels.length * 10)
   for (const scenario of ['miss', 'match']) {
     await click(scenario === 'miss' ? 'No pair' : 'Valid pair')
-    await p.locator('.recharts-line-dot').nth(19).waitFor()
+    await p
+      .locator('.recharts-line-dot')
+      .nth(labels.length * 10 - 1)
+      .waitFor()
     for (const [i, size] of [1000, 10000, 50000, 100000, 500000].entries()) {
       await p.getByLabel('Dataset size').selectOption(String(size))
       for (const [chartIndex, key] of ['meanComparisons', 'meanTimeMs'].entries()) {
@@ -263,10 +306,7 @@ async function reconcile(p, groups, click) {
         await chart.locator('.recharts-line-dot').nth(i).hover({ force: true })
         const tip = chart.locator('.recharts-default-tooltip')
         await tip.getByText(size.toLocaleString('en-US') + ' products', { exact: true }).waitFor()
-        for (const [method, label] of [
-          ['pointer', 'Two-Pointer'],
-          ['naive', 'Brute Force'],
-        ]) {
+        for (const [method, label] of labels) {
           const point = groups.find(
             (g) => g.scenario === scenario && g.size === size && g.method === method,
           )
@@ -278,7 +318,7 @@ async function reconcile(p, groups, click) {
           assert.ok(Math.abs(Number(value.replaceAll(',', '')) - point[key]) < 1e-6)
         }
       }
-      for (const method of ['pointer', 'naive']) {
+      for (const [method] of labels) {
         const rows = raw.filter((r) => +r[0] === size && r[2] === scenario && r[6] === method)
         assert.equal(rows.length, 5)
         const group = groups.find(
