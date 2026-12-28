@@ -4,7 +4,7 @@ services:
     runtime: python
     plan: free
     region: singapore
-    branch: deployment/render
+    branch: main
     autoDeployTrigger: "off"
     buildCommand: >-
       pip install --only-binary=:all: -r backend/requirements.txt
@@ -23,7 +23,7 @@ services:
   - type: web
     name: sheltercart
     runtime: static
-    branch: deployment/render
+    branch: main
     autoDeployTrigger: "off"
     buildCommand: npm --prefix frontend ci && npm --prefix frontend run build
     staticPublishPath: ./frontend/dist
