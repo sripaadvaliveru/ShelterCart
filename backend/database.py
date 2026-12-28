@@ -1,6 +1,7 @@
 import csv
 import psycopg
 from psycopg.rows import dict_row
+from .access import workspace
 import sqlite3
 import json
 from datetime import datetime, timezone
@@ -56,8 +57,13 @@ def connect(path):
     if isinstance(path, str):
         if not path.startswith(("postgres://", "postgresql://")):
             raise ValueError("Expected a PostgreSQL DATABASE_URL")
-        return Postgres.connect(path, row_factory=dict_row, connect_timeout=10,
-                                prepare_threshold=None)
+        db = Postgres.connect(path, row_factory=dict_row, connect_timeout=10,
+                              prepare_threshold=None)
+        scope = workspace.get()
+        if scope and scope != "public":
+            # No fallback to shared stock if the isolated workspace disappears.
+            db.execute("SELECT set_config('search_path', quote_ident(?::text), true)", (scope,))
+        return db
     db = sqlite3.connect(path)
     db.row_factory = sqlite3.Row
     db.execute("PRAGMA foreign_keys = ON")

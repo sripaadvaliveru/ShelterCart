@@ -17,10 +17,12 @@ import {
 import type { Match, Product, Query, Receipt } from './shared'
 
 export function Voucher({
+  allowed,
   revision,
   refresh,
   remember,
 }: {
+  allowed: boolean
   revision: number
   refresh: () => void
   remember: (q: Query) => void
@@ -105,7 +107,7 @@ export function Voucher({
     }
   }
   async function redeem() {
-    if (!match?.matchId || busy) return
+    if (!allowed || !match?.matchId || busy) return
     setBusy(true)
     message('')
     try {
@@ -114,7 +116,9 @@ export function Voucher({
       confirm(saved)
       refresh()
     } catch (e) {
-      if (e instanceof Failure && [409, 404].includes(e.status)) {
+      if (e instanceof Failure && e.status === 403) {
+        message("Volunteer key expired. Lock the demo and unlock with a valid key.")
+      } else if (e instanceof Failure && [409, 404].includes(e.status)) {
         clear()
         refresh()
         message(e.message)
@@ -313,7 +317,8 @@ export function Voucher({
                 </>
               )}
             </div>
-            <button className="primary" disabled={!match?.found || busy} onClick={redeem}>
+            {!allowed && <p className="subtle">Public demo. Volunteer access is required to confirm.</p>}
+            <button className="primary" disabled={!allowed || !match?.found || busy} onClick={redeem}>
               {uncertain ? 'Retry confirmation' : 'Confirm redemption'}
             </button>
             <button

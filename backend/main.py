@@ -3,6 +3,8 @@ import logging
 import os
 import sqlite3
 import psycopg
+from starlette.concurrency import run_in_threadpool
+from starlette.responses import JSONResponse
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
@@ -13,7 +15,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from . import algorithms, database, lab
+from . import access, algorithms, database, lab
 
 Emergency = Literal["Flood", "Cyclone", "Earthquake", "Heatwave", "Cold wave"]
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -93,11 +95,16 @@ def search(path: Path, request: Search, *, trace=False):
                  remaining=0 if pair else None)
 
 
-def create_app(path: Path | str, benchmark_results: Path | None = None):
-    pending: dict[str, tuple[Search, tuple[Supply, Supply]]] = {}
+def create_app(path: Path | str, benchmark_results: Path | None = None, *, protected=False):
+    pending: dict[tuple[str, str], tuple[Search, tuple[Supply, Supply]]] = {}
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        if protected:
+            if not isinstance(path, str):
+                raise RuntimeError("Protected deployment requires PostgreSQL")
+            with database.connect(path) as db:
+                access.install(db)
         database.initialise(path)
         if benchmark_results is not None:
             from benchmarks.report import import_bundle
@@ -116,6 +123,34 @@ def create_app(path: Path | str, benchmark_results: Path | None = None):
         "one product. No match leaves stock unchanged and calls for volunteer assistance."
     ))
 
+    @api.middleware("http")
+    async def demo_scope(request, call_next):
+        scope = None if protected else "public"
+        key = request.headers.get("x-volunteer-key")
+        if protected and key:
+            scope = await run_in_threadpool(access.resolve, path, key)
+            if not scope:
+                return JSONResponse({"detail": "Invalid or expired volunteer key."},
+                                    status_code=403, headers={"Cache-Control": "no-store"})
+        token = access.workspace.set(scope)
+        try:
+            response = await call_next(request)
+            response.headers["Cache-Control"] = "private, no-store"
+            response.headers.append("Vary", "X-Volunteer-Key")
+            return response
+        finally:
+            access.workspace.reset(token)
+
+    def volunteer():
+        scope = access.workspace.get()
+        if not scope:
+            raise HTTPException(403, "Volunteer access required.")
+        return scope
+
+    @api.get("/access")
+    def permissions():
+        return {"canRedeem": bool(access.workspace.get()), "protected": protected}
+
     @api.get("/health")
     def health():
         return {"status": "ok"}
@@ -132,8 +167,9 @@ def create_app(path: Path | str, benchmark_results: Path | None = None):
     @api.post("/match")
     def match(request: Search) -> Match:
         result = search(path, request)
-        if result.matchId:
-            pending[result.matchId] = (request, result.products)
+        scope = access.workspace.get()
+        if result.matchId and scope:
+            pending[scope, result.matchId] = (request, result.products)
         return result
 
     @api.get("/inventory")
@@ -142,6 +178,7 @@ def create_app(path: Path | str, benchmark_results: Path | None = None):
 
     @api.get("/redemptions")
     def redemptions() -> list[Receipt]:
+        volunteer()
         return database.receipts(path)
 
     @api.post("/trace")
@@ -174,19 +211,24 @@ def create_app(path: Path | str, benchmark_results: Path | None = None):
 
     @api.post("/redeem")
     def redeem(request: Confirmation) -> Receipt:
+        scope = volunteer()
         key = request.matchId
         try:
-            receipt = database.redeem(path, key, pending.get(key))
+            receipt = database.redeem(path, key, pending.get((scope, key)))
         except database.StaleMatch:
             raise HTTPException(409, "Supplies changed. Search again before confirming.") from None
         if receipt is None:
             raise HTTPException(404, "Unknown match. Please run a fresh search.")
-        pending.pop(key, None)
+        pending.pop((scope, key), None)
         return receipt
 
     @api.get("/benchmarks")
     def benchmarks():
-        return database.benchmarks(path)
+        token = access.workspace.set(None)
+        try:
+            return database.benchmarks(path)
+        finally:
+            access.workspace.reset(token)
 
     return api
 
@@ -196,4 +238,5 @@ app = create_app(
     os.environ["DATABASE_URL"] if "DATABASE_URL" in os.environ else
     Path(os.environ.get("SHELTERCART_DB", Path(__file__).with_name("sheltercart.sqlite3"))),
     Path(__file__).resolve().parent.parent / "benchmarks" / "results",
+    protected="DATABASE_URL" in os.environ or "RENDER" in os.environ,
 )

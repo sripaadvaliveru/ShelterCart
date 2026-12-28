@@ -295,9 +295,9 @@ export function Redemptions() {
     </div>
   )
 }
-export function Overview() {
+export function Overview({ allowed }: { allowed: boolean }) {
   const inventory = useLoad<Item[]>('inventory')
-  const history = useLoad<Receipt[]>('redemptions')
+  const history = useLoad<Receipt[]>(allowed ? 'redemptions' : '')
   const items = inventory.data ?? [],
     receipts = history.data ?? []
   const total = items.reduce((n, i) => n + i.quantity, 0)
@@ -315,7 +315,7 @@ export function Overview() {
       {inventory.notice || history.notice || (
         <>
           <div className="stats">
-            {[total, items.length, receipts.length].map((n, i) => (
+            {[total, items.length, allowed ? receipts.length : "Locked"].map((n, i) => (
               <div key={i} className="panel row">
                 <Icon name={['Inventory', 'Overview', 'Redemptions'][i]} />
                 <div>
@@ -328,7 +328,7 @@ export function Overview() {
           <div className="columns">
             <section className="panel stack">
               <h2>Recent redemptions</h2>
-              {!receipts.length && <p className="subtle">Confirmed vouchers will appear here.</p>}
+              {!allowed ? <p className="subtle">Volunteer access required.</p> : !receipts.length && <p className="subtle">Confirmed vouchers will appear here.</p>}
               {receipts.slice(0, 3).map((r) => (
                 <a key={r.matchId} href={'#redemptions/' + r.matchId}>
                   <ReceiptRow r={r} />

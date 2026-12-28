@@ -58,12 +58,18 @@ export class Failure extends Error {
     super(message)
   }
 }
-export async function api<T>(route: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+export const accessKey = 'sheltercart.volunteer'
+export async function api<T>(route: string, body?: unknown, signal?: AbortSignal,
+  key = sessionStorage.getItem(accessKey)): Promise<T> {
   const response = await fetch('/api/' + route, {
     signal,
     cache: 'no-store',
+    headers: {
+      ...(key ? { 'X-Volunteer-Key': key } : {}),
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+    },
     ...(body
-      ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+      ? { method: 'POST', body: JSON.stringify(body) }
       : {}),
   })
   if (!response.ok) {
@@ -83,6 +89,7 @@ export function useLoad<T>(route: string, revision = 0, body?: Query) {
   const [state, set] = useState<{ key: string; data?: T; error?: string }>({ key: '' })
   const key = JSON.stringify([route, revision, attempt, body])
   useEffect(() => {
+    if (!route) return
     const controller = new AbortController()
     api<T>(route, body, controller.signal)
       .then((data) => {
@@ -97,7 +104,7 @@ export function useLoad<T>(route: string, revision = 0, body?: Query) {
   const current = state.key === key ? state : undefined
   return {
     data: current?.data,
-    notice: current?.error ? (
+    notice: !route ? null : current?.error ? (
       <div className="panel row" role="alert">
         {current.error}
         <button onClick={() => retry((n) => n + 1)}>Retry</button>
