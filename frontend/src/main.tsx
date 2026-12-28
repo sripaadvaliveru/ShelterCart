@@ -40,6 +40,9 @@ function App() {
   })
   const access = useLoad<{canRedeem: boolean; protected: boolean}>('access')
   const allowed = access.data?.canRedeem === true
+  useEffect(() => {
+    if (access.data?.protected === false) sessionStorage.removeItem(accessKey)
+  }, [access.data])
   const login = useRef<HTMLDialogElement>(null)
   const [accessError, setAccessError] = useState('')
   function lock() {
@@ -126,7 +129,7 @@ function App() {
           <h1 ref={heading} tabIndex={-1}>
             {page === 'visualiser' ? 'Algorithm Visualiser' : name}
           </h1>
-          {access.data?.protected === false ? <span className="demo">Demo mode</span> :
+          {!access.data?.protected ? <span className="demo">Demo mode</span> :
             sessionStorage.getItem(accessKey) ?
               <button className="demo" onClick={lock}>Lock demo</button> :
               <button className="demo" onClick={() => login.current?.showModal()}>Volunteer access</button>}
@@ -135,7 +138,7 @@ function App() {
         </header>
         {access.notice}
         <div hidden={page !== 'voucher'}>
-          <Voucher allowed={allowed} revision={revision} refresh={() => refresh((v) => v + 1)} remember={setQuery} />
+          <Voucher allowed={allowed} protectedMode={!!access.data?.protected} revision={revision} refresh={() => refresh((v) => v + 1)} remember={setQuery} />
         </div>
         <Suspense fallback={<p role="status">Loading…</p>}>
           {page === 'overview' && <Overview allowed={allowed} />}

@@ -100,9 +100,9 @@ def create_app(path: Path | str, benchmark_results: Path | None = None, *, prote
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        if protected:
-            if not isinstance(path, str):
-                raise RuntimeError("Protected deployment requires PostgreSQL")
+        if protected and not isinstance(path, str):
+            raise RuntimeError("Protected deployment requires PostgreSQL")
+        if isinstance(path, str) and (protected or os.getenv("RENDER")):
             with database.connect(path) as db:
                 access.install(db)
         database.initialise(path)
@@ -126,10 +126,12 @@ def create_app(path: Path | str, benchmark_results: Path | None = None, *, prote
     @api.middleware("http")
     async def demo_scope(request, call_next):
         scope = None if protected else "public"
-        key = request.headers.get("x-volunteer-key")
-        if protected and key:
+        # Test clients can select only an existing, expiring isolated workspace.
+        isolated = request.headers.get("x-demo-workspace")
+        key = isolated or (request.headers.get("x-volunteer-key") if protected else None)
+        if key and isinstance(path, str):
             scope = await run_in_threadpool(access.resolve, path, key)
-            if not scope:
+            if not scope or (isolated and scope == "public"):
                 return JSONResponse({"detail": "Invalid or expired volunteer key."},
                                     status_code=403, headers={"Cache-Control": "no-store"})
         token = access.workspace.set(scope)
@@ -149,7 +151,9 @@ def create_app(path: Path | str, benchmark_results: Path | None = None, *, prote
 
     @api.get("/access")
     def permissions():
-        return {"canRedeem": bool(access.workspace.get()), "protected": protected}
+        scope = access.workspace.get()
+        return {"canRedeem": bool(scope), "protected": protected,
+                "isolated": scope not in (None, "public")}
 
     @api.get("/health")
     def health():
@@ -169,6 +173,8 @@ def create_app(path: Path | str, benchmark_results: Path | None = None, *, prote
         result = search(path, request)
         scope = access.workspace.get()
         if result.matchId and scope:
+            if len(pending) >= 2048:
+                pending.pop(next(iter(pending)), None)
             pending[scope, result.matchId] = (request, result.products)
         return result
 
@@ -238,5 +244,6 @@ app = create_app(
     os.environ["DATABASE_URL"] if "DATABASE_URL" in os.environ else
     Path(os.environ.get("SHELTERCART_DB", Path(__file__).with_name("sheltercart.sqlite3"))),
     Path(__file__).resolve().parent.parent / "benchmarks" / "results",
-    protected="DATABASE_URL" in os.environ or "RENDER" in os.environ,
+    protected=("DATABASE_URL" in os.environ or "RENDER" in os.environ)
+    and os.getenv("SHELTERCART_PUBLIC_DEMO") != "true",
 )

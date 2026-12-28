@@ -18,11 +18,13 @@ import type { Match, Product, Query, Receipt } from './shared'
 
 export function Voucher({
   allowed,
+  protectedMode,
   revision,
   refresh,
   remember,
 }: {
   allowed: boolean
+  protectedMode: boolean
   revision: number
   refresh: () => void
   remember: (q: Query) => void
@@ -317,7 +319,7 @@ export function Voucher({
                 </>
               )}
             </div>
-            {!allowed && <p className="subtle">Public demo. Volunteer access is required to confirm.</p>}
+            {protectedMode && !allowed && <p className="subtle">Public demo. Volunteer access is required to confirm.</p>}
             <button className="primary" disabled={!allowed || !match?.found || busy} onClick={redeem}>
               {uncertain ? 'Retry confirmation' : 'Confirm redemption'}
             </button>

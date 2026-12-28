@@ -137,7 +137,27 @@ virtual environment. This also imports the verified batch.
 
 ## Volunteer Demo
 
-Follow these steps to demonstrate the complete ShelterCart voucher workflow.
+**Submission mode** is active on [ShelterCart](https://sheltercart.onrender.com).
+Anyone with the link can confirm demo vouchers, change shared stock and view
+simulated receipts. Use synthetic data only. Remove SHELTERCART_PUBLIC_DEMO
+from the Blueprint and Render API environment or set it to "false", then
+redeploy the API to restore volunteer protection.
+
+When protection is enabled, the [hosted demo](https://sheltercart.onrender.com) supports public searches,
+inventory, the Visualiser and benchmarks. Choose **Volunteer access** before
+matching to confirm a voucher or see receipts. The key stays in tab session
+storage until you select **Lock demo** or close the tab. Locking reloads the
+page. A key holder can change shared stock, so keep the key private.
+
+When using Neon, run `python -m backend.access` from the project root with
+`DATABASE_URL_UNPOOLED` in the ignored .env.local file. The command creates
+an ignored .env.volunteer file containing one 30-day key and stores its
+digest in Neon. It refuses to overwrite the file. To revoke all shared
+volunteer keys early, run `DELETE FROM public.sheltercart_access WHERE workspace = 'public'`
+in the project SQL console. Removing the local file alone does not revoke a key.
+This is a simulated demo with shared access, not an identity system.
+
+The steps below work in submission mode, with volunteer access or on private SQLite.
 
 1. **Voucher Matching:** Open Voucher Matching, choose Flood and enable the Six-item example. Enter ₹1,500 and press Enter. Review matching products P104 and P105, and examine the five algorithm comparisons. Return using Edit Voucher. The visualiser retrieves the latest stock information for the previous search.
 
@@ -172,6 +192,11 @@ ShelterCart follows a modular architecture that separates the frontend, backend,
 
 ### Database
 
+The hosted API uses [Neon PostgreSQL](deploy/postgres.md). DATABASE_URL takes
+precedence over SQLite, including when loaded from .env.local. Keep local
+SQLite instances on loopback because their demo workflows are unlocked.
+The following reset instructions apply only to SQLite.
+
 - `backend/database.py` initializes the SQLite database at `backend/sheltercart.sqlite3` on first use.
 - Subsequent application starts preserve existing inventory quantities.
 - For a fresh demonstration, stop the servers and rename the database file to a unique backup filename before restarting.
@@ -198,7 +223,8 @@ All monetary values are represented as integer rupees.
 | GET | `/health` | Reports whether the API is running. |
 | GET | `/supplies` | Returns eligible in-stock supplies for an emergency and optional filters. |
 | GET | `/inventory` | Lists the full catalogue including sold-out stock. |
-| GET | `/redemptions` | Lists confirmed simulation receipts. |
+| GET | `/access` | Reports protection status and whether this request may redeem. |
+| GET | `/redemptions` | Lists confirmed simulation receipts. Hosted access requires a volunteer key. |
 | POST | `/match` | Returns the first pair, prices, balance, comparisons and match ID. A miss returns HTTP 200 with `found=false` and null pair and total. |
 | POST | `/trace` | Returns sorted products and pointer steps for up to 100 eligible products. Narrow filters for larger inputs. |
 | POST | `/redeem` | Accepts a match ID, rechecks stock, prices and eligibility, then deducts both units atomically. |
