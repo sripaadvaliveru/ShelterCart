@@ -1,0 +1,34 @@
+services:
+  api:
+    image: sheltercart-api:local
+    build:
+      context: .
+      target: api
+    restart: unless-stopped
+    volumes:
+      - database:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=4)"]
+      interval: 30s
+      timeout: 6s
+      start_period: 30s
+  web:
+    image: sheltercart-web:local
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      SITE: ${SITE:-http://localhost}
+      DEMO_HASH: ${DEMO_HASH:?Set a Caddy password hash in .env}
+    ports:
+      - "${BIND_IP:-127.0.0.1}:80:80"
+      - "${BIND_IP:-127.0.0.1}:443:443"
+    volumes:
+      - certificates:/data
+volumes:
+  database:
+  certificates:
