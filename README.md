@@ -1,5 +1,20 @@
 # ShelterCart
 
+**Experimental branch** · [Frequency array and two pointers](benchmarks/three_way.md)
+adds a third independently tested search and a separate three-method study.
+Voucher matching and redemption still use ordinary two pointers.
+
+Open **Algorithm Visualiser**, select **Frequency + Two Pointers** and enable
+**Duplicate-price example**. The six sample IDs occupy three price buckets.
+Step through ₹1,000 to see D and F selected at ₹500 each. Switching methods
+restarts playback. Clearing the example restores the last voucher query.
+
+**Benchmarks** opens the [150-trial study](benchmarks/three_way.md). Choose
+**Original study** for the separate 100-trial batch. The CSV includes both
+scenarios for the selected study. SVG export captures the selected scenario.
+The indexed search uses a prebuilt array. Check first-query time and retained
+index bytes before comparing it with ordinary pointers.
+
 ShelterCart is an academic simulation of a sponsored emergency relief programme.
 A volunteer selects an emergency and enters a voucher amount. ShelterCart finds
 two different in-stock supplies that cost exactly that amount. The volunteer
@@ -64,7 +79,7 @@ item. This preserves the baseline's first pair even with duplicate prices.
 Sorting, input storage and optional visualiser traces are separate from
 the search space bound.
 
-## Benchmark results
+## Original benchmark results
 
 Five input sizes × two scenarios × two methods × five runs produced
 [100 verified trials](benchmarks/results/trials.csv) and
@@ -188,6 +203,8 @@ All monetary values are represented as integer rupees.
 | POST | `/trace` | Returns sorted products and pointer steps for up to 100 eligible products. Narrow filters for larger inputs. |
 | POST | `/redeem` | Accepts a match ID, rechecks stock, prices and eligibility, then deducts both units atomically. |
 | GET | `/benchmarks` | Returns saved means, agreement counts and run IDs grouped by batch. |
+| POST | `/lab/trace?method=frequency` | Replay up to 100 products using frequency, pointer or naive. Add `&duplicates=true` for the isolated example. No match ID is issued. |
+| GET | `/lab/benchmarks` | Reads the three-method study and repeated-query averages without running or importing benchmarks. |
 
 ### Example API Request
 

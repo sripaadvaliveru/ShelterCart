@@ -19,12 +19,9 @@ const pages = {
   redemptions: ['Redemptions', 'Review confirmed two-item bundles and print simulated receipts.'],
   visualiser: [
     'Visualiser',
-    'See how two pointers find the first pair of distinct items that totals the voucher amount.',
+    'Follow the same voucher through three searches. Switch methods to replay each decision.',
   ],
-  benchmarks: [
-    'Benchmarks',
-    'Compare two methods for finding an exact two-item bundle across five catalogue sizes.',
-  ],
+  benchmarks: ['Benchmarks', 'Compare search time and pair comparisons across five catalogue sizes.'],
 }
 type Page = keyof typeof pages
 function current(): Page {

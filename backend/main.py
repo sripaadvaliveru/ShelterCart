@@ -10,7 +10,7 @@ from datetime import datetime
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from . import algorithms, database
+from . import algorithms, database, lab
 
 Emergency = Literal["Flood", "Cyclone", "Earthquake", "Heatwave", "Cold wave"]
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
@@ -144,6 +144,30 @@ def create_app(path: Path, benchmark_results: Path | None = None):
     @api.post("/trace")
     def trace(request: Search) -> Trace:
         return search(path, request, trace=True)
+
+    @api.post("/lab/trace")
+    def lab_trace(request: Search, method: Literal["pointer", "naive", "frequency"],
+                  duplicates: bool = False):
+        if duplicates:
+            rows = [dict(id=chr(65+i), price=price, name=f"Sample {chr(65+i)}",
+                         category="Example", quantity=1, contents=[])
+                    for i, price in enumerate((100, 100, 300, 500, 500, 500))]
+        else:
+            rows = database.supplies(path, request.emergency, request.categories,
+                                     request.example, request.kitsOnly)
+        if len(rows) > 100:
+            raise HTTPException(422, "Narrow filters to 100 products or fewer.")
+        try:
+            return lab.replay(rows, request.targetAmount, method)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
+
+    @api.get("/lab/benchmarks")
+    def lab_benchmarks():
+        try:
+            return lab.study()
+        except (OSError, ValueError, TypeError, KeyError, csv.Error) as exc:
+            raise HTTPException(503, "Three-way results unavailable. Retry or select the original study.") from exc
 
     @api.post("/redeem")
     def redeem(request: Confirmation) -> Receipt:

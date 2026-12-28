@@ -20,7 +20,9 @@ def chart(summary, metric):
         parts.append(f'<text x="{x}" y="{y}" text-anchor="{anchor}" {style}>{label}</text>')
 
     def marker(x, y, color, method):
-        if method == "pointer":
+        if method == "frequency":
+            parts.append(f'<path d="M{x} {y-7}l6 12h-12z" fill="{color}" stroke="white"/>')
+        elif method == "pointer":
             parts.append(f'<circle cx="{x}" cy="{y}" r="4.5" fill="{color}" stroke="white"/>')
         else:
             parts.append(f'<path d="M{x} {y-9}l9 9 -9 9 -9 -9z" fill="{color}"/>')
@@ -28,9 +30,12 @@ def chart(summary, metric):
     text(42, 38, "SHELTERCART   /   ALGORITHM LAB", style='font-weight="700" fill="#174d3e"')
     text(40, 85, title, style='font-family="Georgia,serif" font-size="36" font-weight="bold"')
     methods = [("naive", "Brute Force", "#a53d28"), ("pointer", "Two-Pointer", "#174d3e")]
+    if any(r["method"] == "frequency" for r in summary):
+        methods.append(("frequency", "Indexed", "#5044ae"))
+    legend_x = 920 - (len(methods) - 2) * 160
     for i, (method, name, color) in enumerate(methods):
-        marker(920+i*160, 67, color, method)
-        text(938+i*160, 73, name, style='font-weight="600"')
+        marker(legend_x+i*160, 67, color, method)
+        text(legend_x+18+i*160, 73, name, style='font-weight="600"')
 
     def y(value):
         return round(475 - 285 * (log10(value)-lo) / (hi-lo), 2)

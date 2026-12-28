@@ -351,6 +351,91 @@ summary::-webkit-details-marker {
 .methodCards .naive {
   color: var(--clay);
 }
+.sc .frequency {
+  color: #5044ae;
+}
+.labStrip {
+  border: 1px solid #d4dfd6;
+  border-radius: var(--radius);
+  background: #f0f6ee;
+  padding: 16px 20px;
+  color: var(--pine);
+}
+.labStrip summary {
+  cursor: pointer;
+  font-weight: 650;
+  display: list-item;
+}
+.labStrip .row span {
+  font-size: 0.93rem;
+  font-variant-numeric: tabular-nums;
+}
+.selectedCount {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.indexFacts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+  gap: 14px;
+}
+.indexFacts span {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 0.91rem;
+}
+.indexFacts strong {
+  font-size: 1.3rem;
+  font-variant-numeric: tabular-nums;
+}
+.bucket {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+}
+.bucket code {
+  text-align: center;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+.bucket .pickLeft {
+  background: var(--forest);
+  color: white;
+}
+.bucket .pickRight {
+  background: var(--clay);
+  color: white;
+}
+.activeBoth {
+  border-color: #5044ae;
+}
+.indicator.Both span {
+  background: #5044ae;
+}
+.supply.gone {
+  background: #f5f6f4;
+  color: #4b5650;
+}
+.controls input[type='range'] {
+  width: 100%;
+  accent-color: var(--forest);
+}
+@media (max-width: 760px) {
+  .labTabs {
+    width: 100%;
+    gap: 6px;
+  }
+  .sc .labTabs button {
+    flex: auto;
+    padding: 10px 6px;
+    font-size: 0.9rem;
+  }
+  .labStrip {
+    padding: 12px;
+  }
+}
 .stepMeter,
 .stepDots,
 .indices {
@@ -575,8 +660,7 @@ td .art {
 .tile code {
   text-align: left;
 }
-.gone .art,
-.gone strong {
+.gone .art {
   opacity: 0.45;
 }
 .gone strong {
